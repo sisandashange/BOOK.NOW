@@ -297,9 +297,10 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
   }
 
   function mountOwner(options) {
-    const unread=watchOwnerUnread({db:options.db,storeId:options.storeId,onUnread:options.onUnread});
+    const ownsUnread=!options.unreadWatcher;
+    const unread=options.unreadWatcher||watchOwnerUnread({db:options.db,storeId:options.storeId,onUnread:options.onUnread});
     const thread=mountThread({db:options.db,role:"owner",storeId:options.storeId,root:options.root,onUnread:()=>unread.refresh(),conversationName:options.conversationName});
-    return {destroy(){thread.destroy();unread.destroy();}};
+    return {destroy(){thread.destroy();if(ownsUnread)unread.destroy();}};
   }
 
   function mountFounder(options) {
