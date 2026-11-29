@@ -160,11 +160,19 @@
       ".bn-reactions{display:flex;flex-wrap:wrap;gap:4px}",
       ".bn-reaction{border:1px solid #dce5f1;border-radius:14px;padding:2px 7px;background:#fff;color:#26364d;font-size:12px;line-height:1.4}",
       ".bn-reaction.mine{border-color:#8bb8fa;background:#eaf2ff;color:#1459b8}",
-      ".bn-msg-actions{display:flex;gap:5px;opacity:.78}",
-      ".bn-msg-action{border:0;background:transparent;color:#63738b;padding:2px 5px;font-size:11px;border-radius:8px}",
-      ".bn-msg-action:active{background:#e8eef7}",
-      ".bn-emoji-picker{display:flex;gap:3px;padding:4px 6px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 2px 8px rgba(15,35,70,.12)}",
-      ".bn-emoji-picker button{border:0;background:transparent;padding:3px;font-size:17px}",
+      ".bn-msg-menu{display:flex;align-items:center;gap:7px;padding:5px 7px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 3px 12px rgba(15,35,70,.14);width:max-content;max-width:100%}",
+      ".bn-msg-menu[hidden]{display:none!important}",
+      ".bn-msg-menu button{display:grid;place-items:center;border:0;background:transparent;color:#26364d;padding:4px;border-radius:10px;font-size:19px}",
+      ".bn-msg-menu button:active{background:#edf2f8}",
+      ".bn-msg-menu .bn-menu-delete{display:flex;align-items:center;gap:5px;padding:5px 8px;border-left:1px solid #e5eaf1;color:#b42318;font-size:12px;font-weight:700}",
+      ".bn-delete-overlay{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,14,26,.48)}",
+      ".bn-delete-dialog{width:min(340px,100%);padding:18px;border-radius:18px;background:#fff;box-shadow:0 12px 36px rgba(0,0,0,.22);color:#172033}",
+      ".bn-delete-dialog strong{display:block;font-size:16px;margin-bottom:6px}",
+      ".bn-delete-dialog p{font-size:13px;color:#667085;line-height:1.45;margin:0 0 14px}",
+      ".bn-delete-options{display:flex;flex-direction:column;gap:8px}",
+      ".bn-delete-options button{min-height:42px;border:1px solid #dfe5ee;border-radius:11px;background:#fff;color:#26364d;font-weight:700;padding:8px 12px;text-align:left}",
+      ".bn-delete-options .danger{color:#b42318;border-color:#f1c6c2}",
+      ".bn-delete-options .cancel{background:#f5f7fa;text-align:center}",
       ".bn-replying{display:flex;align-items:center;gap:8px;padding:7px 9px;margin-bottom:7px;border-left:3px solid #1769e0;border-radius:9px;background:#eef4fc;color:#26364d;min-width:0}",
       ".bn-replying>div{display:flex;flex-direction:column;flex:1;min-width:0}",
       ".bn-replying b{font-size:11px;color:#1769e0}",
@@ -264,6 +272,7 @@
     var pollTimer = null, statusTimer = null;
     var recorder = null, stream = null, parts = [], recSend = false, recTimer = null, recStart = 0;
     var msgs = new Map(), els = new Map(), urls = new Map();
+    var hiddenMessageIds = new Set(), oldestCursor = null;
     var replyTo = null, reactionBusy = new Set();
     var REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -431,6 +440,7 @@
     }
     function messagePreview(m) {
       if (!m) return "Original message";
+      if (m.deleted_for_everyone_at) return "This message was deleted";
       if (m.body) return String(m.body).slice(0, 180);
       if (m.message_type === "photo") return "Photo";
       if (m.message_type === "voice") return "Voice note";
@@ -473,7 +483,7 @@
       if (!host) return;
       host.replaceChildren();
       var grouped = {};
-      (m._reactions || []).forEach(function (r) {
+      (m.deleted_for_everyone_at ? [] : (m._reactions || [])).forEach(function (r) {
         if (!grouped[r.emoji]) grouped[r.emoji] = { count: 0, mine: false };
         grouped[r.emoji].count++;
         if (r.user_id === user.id) grouped[r.emoji].mine = true;
@@ -492,49 +502,144 @@
       var reactions = el("div", "bn-reactions"); reactions.setAttribute("data-reactions", "");
       extras.appendChild(reactions);
       paintReactions(m, wrap);
-      var actions = el("div", "bn-msg-actions");
-      var replyBtn = el("button", "bn-msg-action", "↩ Reply");
-      replyBtn.type = "button"; replyBtn.disabled = !m.id;
-      replyBtn.addEventListener("click", function (e) { e.stopPropagation(); setReply(m); });
-      var reactBtn = el("button", "bn-msg-action", "＋ React");
-      reactBtn.type = "button"; reactBtn.disabled = !m.id;
-      var picker = el("div", "bn-emoji-picker"); picker.hidden = true;
+      var menu = el("div", "bn-msg-menu"); menu.hidden = true;
+      menu.setAttribute("aria-label", "Message actions");
       REACTIONS.forEach(function (emoji) {
         var b = el("button", "", emoji); b.type = "button"; b.setAttribute("aria-label", "React with " + emoji);
-        b.addEventListener("click", function (e) { e.stopPropagation(); picker.hidden = true; toggleReaction(m, emoji); });
-        picker.appendChild(b);
+        b.addEventListener("click", function (e) { e.stopPropagation(); menu.hidden = true; toggleReaction(m, emoji); });
+        menu.appendChild(b);
       });
-      reactBtn.addEventListener("click", function (e) { e.stopPropagation(); picker.hidden = !picker.hidden; });
-      actions.append(replyBtn, reactBtn);
-      extras.append(actions, picker);
+      var del = el("button", "bn-menu-delete");
+      del.type = "button"; del.innerHTML = svg("trash", 14) + "<span>Delete</span>";
+      del.addEventListener("click", function (e) { e.stopPropagation(); menu.hidden = true; showDeleteOptions(m); });
+      menu.appendChild(del);
+      if (!m.deleted_for_everyone_at && m.id) extras.appendChild(menu);
+    }
+    function closeMessageMenus() {
+      root.querySelectorAll(".bn-msg-menu").forEach(function (menu) { menu.hidden = true; });
+    }
+    function showMessageMenu(m, wrap) {
+      if (!m || !m.id || m.deleted_for_everyone_at) return;
+      closeMessageMenus();
+      var menu = wrap.querySelector(".bn-msg-menu");
+      if (menu) menu.hidden = false;
+    }
+    function showDeleteOptions(m) {
+      if (!m || !m.id || m.deleted_for_everyone_at) return;
+      var overlay = el("div", "bn-delete-overlay");
+      var dialog = el("div", "bn-delete-dialog");
+      dialog.setAttribute("role", "dialog"); dialog.setAttribute("aria-modal", "true");
+      dialog.append(el("strong", "", "Delete message?"),
+        el("p", "", "Choose whether to remove this message only from your chat or from the shared conversation."));
+      var options = el("div", "bn-delete-options");
+      var forYou = el("button", "", "Delete for you"); forYou.type = "button";
+      forYou.addEventListener("click", function () { overlay.remove(); deleteForYou(m); });
+      options.appendChild(forYou);
+      if (m.sender_id === user.id) {
+        var everyone = el("button", "danger", "Delete for everyone"); everyone.type = "button";
+        everyone.addEventListener("click", function () { overlay.remove(); deleteForEveryone(m); });
+        options.appendChild(everyone);
+      }
+      var cancel = el("button", "cancel", "Cancel"); cancel.type = "button";
+      cancel.addEventListener("click", function () { overlay.remove(); });
+      options.appendChild(cancel); dialog.appendChild(options); overlay.appendChild(dialog);
+      overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.remove(); });
+      document.body.appendChild(overlay);
+    }
+    function removeLocalMessage(m) {
+      var key = keyOf(m), node = els.get(key);
+      if (node) node.remove();
+      els.delete(key); msgs.delete(key);
+      decorate();
+    }
+    async function deleteForYou(m) {
+      try {
+        var r = await db.from("support_message_user_deletions").insert({
+          conversation_id: cid, message_id: m.id, user_id: user.id
+        });
+        if (r.error && r.error.code !== "23505") throw r.error;
+        hiddenMessageIds.add(m.id);
+        removeLocalMessage(m);
+      } catch (e) { flash((e && e.message) || "Could not delete this message for you.", true); }
+    }
+    async function deleteForEveryone(m) {
+      if (m.sender_id !== user.id) return;
+      try {
+        var stamp = new Date().toISOString();
+        var r = await db.from("support_messages")
+          .update({ deleted_for_everyone_at: stamp, deleted_for_everyone_by: user.id })
+          .eq("id", m.id).is("deleted_for_everyone_at", null).select("*").single();
+        if (r.error) throw r.error;
+        Object.assign(m, r.data);
+        if (m.attachment_path) {
+          var removed = await db.storage.from(BUCKET).remove([m.attachment_path]);
+          if (removed.error) flash("Message deleted, but its attachment could not be removed.", true);
+          else urls.delete(m.attachment_path);
+        }
+        refresh(m);
+      } catch (e) { flash((e && e.message) || "Could not delete this message for everyone.", true); }
+    }
+    function renderBubble(m, bubble) {
+      bubble.replaceChildren();
+      if (m.deleted_for_everyone_at) {
+        bubble.appendChild(el("p", "bn-deleted", "This message was deleted"));
+      } else {
+        var quote = replyQuoteEl(m); if (quote) bubble.appendChild(quote);
+        if (m.attachment_path || m._localUrl) bubble.appendChild(attachEl(m));
+        if (m.body) { var p = el("p", "bn-text"); linkify(m.body, p); bubble.appendChild(p); }
+      }
+      var meta = el("div", "bn-meta");
+      meta.appendChild(el("span", "bn-time", time(m.created_at)));
+      if (m.sender_id === user.id) meta.appendChild(tickEl(m));
+      bubble.appendChild(meta);
     }
     function build(m) {
       var mine = m.sender_id === user.id;
       var wrap = el("div", "bn-msg " + (mine ? "mine" : "theirs"));
       var bubble = el("div", "bn-bubble");
-      var quote = replyQuoteEl(m); if (quote) bubble.appendChild(quote);
-      if (m.attachment_path || m._localUrl) bubble.appendChild(attachEl(m));
-      if (m.body) { var p = el("p", "bn-text"); linkify(m.body, p); bubble.appendChild(p); }
-      var meta = el("div", "bn-meta");
-      meta.appendChild(el("span", "bn-time", time(m.created_at)));
-      if (mine) meta.appendChild(tickEl(m));
-      bubble.appendChild(meta);
+      renderBubble(m, bubble);
       wrap.appendChild(bubble);
       wrap._m = m;
       renderMessageExtras(m, wrap);
-      wrap.addEventListener("click", function () { if (wrap._m._state === "failed") deliver(wrap._m); });
-      var touchStart = null;
+      var suppressClick = false, touchStart = null, longPressTimer = null, longPressed = false;
+      function clearLongPress() { if (longPressTimer) clearTimeout(longPressTimer); longPressTimer = null; }
+      wrap.addEventListener("click", function () {
+        if (suppressClick) { suppressClick = false; return; }
+        if (wrap._m._state === "failed") deliver(wrap._m);
+        else closeMessageMenus();
+      });
       wrap.addEventListener("touchstart", function (e) {
-        if (!e.touches || e.touches.length !== 1 || e.target.closest("button,a,.bn-photo,.bn-wave")) { touchStart = null; return; }
+        if (!e.touches || e.touches.length !== 1 || e.target.closest("button,a,.bn-photo,.bn-wave")) {
+          touchStart = null; clearLongPress(); return;
+        }
         touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        longPressed = false;
+        clearLongPress();
+        if (wrap._m.id && !wrap._m.deleted_for_everyone_at) {
+          longPressTimer = setTimeout(function () {
+            longPressed = true; suppressClick = true; showMessageMenu(wrap._m, wrap);
+          }, 560);
+        }
+      }, { passive: true });
+      wrap.addEventListener("touchmove", function (e) {
+        if (!touchStart || !e.touches || !e.touches.length) return;
+        var dx = e.touches[0].clientX - touchStart.x, dy = e.touches[0].clientY - touchStart.y;
+        if (Math.abs(dx) > 12 || Math.abs(dy) > 12) clearLongPress();
       }, { passive: true });
       wrap.addEventListener("touchend", function (e) {
+        clearLongPress();
         if (!touchStart || !e.changedTouches || !e.changedTouches.length) return;
         var dx = e.changedTouches[0].clientX - touchStart.x;
         var dy = e.changedTouches[0].clientY - touchStart.y;
         touchStart = null;
-        if (dx > 56 && Math.abs(dy) < 48) setReply(wrap._m);
+        if (!longPressed && dx > 56 && Math.abs(dy) < 48) { suppressClick = true; setReply(wrap._m); }
+        longPressed = false;
       }, { passive: true });
+      wrap.addEventListener("touchcancel", function () { clearLongPress(); touchStart = null; longPressed = false; }, { passive: true });
+      wrap.addEventListener("contextmenu", function (e) {
+        if (!wrap._m.id || wrap._m.deleted_for_everyone_at) return;
+        e.preventDefault(); showMessageMenu(wrap._m, wrap);
+      });
       return wrap;
     }
     function refresh(m) {
@@ -542,14 +647,8 @@
       if (!e) return;
       e._m = m;
       e.classList.toggle("failed", m._state === "failed");
-      var old = e.querySelector(".bn-tick");
-      if (old) old.replaceWith(tickEl(m));
-      var t = e.querySelector(".bn-time");
-      if (t) t.textContent = m._state === "failed" ? "Not sent · tap to retry" : time(m.created_at);
-      var quote = e.querySelector(".bn-reply-quote");
-      if (quote) quote.remove();
-      var nextQuote = replyQuoteEl(m);
-      if (nextQuote) e.querySelector(".bn-bubble").prepend(nextQuote);
+      var bubble = e.querySelector(".bn-bubble");
+      if (bubble) renderBubble(m, bubble);
       renderMessageExtras(m, e);
     }
     var ts = function (m) { return Date.parse(m.created_at) || 0; };
@@ -573,6 +672,7 @@
       emptyEl.hidden = msgs.size > 0;
     }
     function upsert(m) {
+      if (m.id && hiddenMessageIds.has(m.id)) return false;
       var k = keyOf(m), old = msgs.get(k);
       if (old) {
         if (m.read_at) old.read_at = m.read_at;
@@ -583,6 +683,15 @@
       msgs.set(k, m);
       var e = build(m); els.set(k, e); place(e, m);
       return true;
+    }
+    async function refreshHiddenMessages() {
+      var r = await db.from("support_message_user_deletions").select("message_id")
+        .eq("conversation_id", cid).eq("user_id", user.id);
+      if (r.error) throw r.error;
+      hiddenMessageIds = new Set((r.data || []).map(function (x) { return x.message_id; }));
+      Array.from(msgs.values()).forEach(function (m) {
+        if (m.id && hiddenMessageIds.has(m.id)) removeLocalMessage(m);
+      });
     }
     async function hydrateReplies(rows) {
       var ids = [];
@@ -664,6 +773,7 @@
     async function loadInitial() {
       var rows = await fetchLatest();
       hasMore = rows.length === PAGE;
+      oldestCursor = rows.length ? rows[rows.length - 1].created_at : null;
       rows.reverse();
       await hydrateReplies(rows);
       var firstUnread = rows.find(function (m) { return m.sender_id !== user.id && !m.read_at; });
@@ -682,11 +792,11 @@
       if (loadingMore || !hasMore) return;
       loadingMore = true;
       try {
-        var oldest = null;
-        msgs.forEach(function (m) { if (m.id && (!oldest || ts(m) < ts(oldest))) oldest = m; });
-        var r = await db.from("support_messages").select("*").eq("conversation_id", cid).lt("created_at", oldest.created_at).order("created_at", { ascending: false }).limit(PAGE);
+        if (!oldestCursor) return;
+        var r = await db.from("support_messages").select("*").eq("conversation_id", cid).lt("created_at", oldestCursor).order("created_at", { ascending: false }).limit(PAGE);
         if (r.error) throw r.error;
         var rows = r.data || [];
+        if (rows.length) oldestCursor = rows[rows.length - 1].created_at;
         await hydrateReplies(rows);
         hasMore = rows.length === PAGE; moreEl.hidden = !hasMore;
         var before = scrollEl.scrollHeight;
@@ -735,7 +845,13 @@
     }
     function onUpdate(row) {
       var m = row && msgs.get(row.id);
-      if (m) { m.read_at = row.read_at; refresh(m); }
+      if (m) { Object.assign(m, row); refresh(m); }
+    }
+    function onHiddenMessage(row) {
+      if (!row || row.user_id !== user.id) return;
+      hiddenMessageIds.add(row.message_id);
+      var m = msgs.get(row.message_id);
+      if (m) removeLocalMessage(m);
     }
     function subscribe() {
       var f = "conversation_id=eq." + cid;
@@ -743,6 +859,7 @@
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages", filter: f }, function (p) { onInsert(p.new); })
         .on("postgres_changes", { event: "UPDATE", schema: "public", table: "support_messages", filter: f }, function (p) { onUpdate(p.new); })
         .on("postgres_changes", { event: "*", schema: "public", table: "support_message_reactions", filter: f }, function () { refreshReactions(false); })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_message_user_deletions", filter: f }, function (p) { onHiddenMessage(p.new); })
         .subscribe(function (st) {
           if (st === "SUBSCRIBED") { setConn(true); catchUp(); }
           else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") setConn(false);
@@ -904,6 +1021,7 @@
         if (u.error || !u.data || !u.data.user) throw u.error || new Error("Please sign in again.");
         user = u.data.user;
         if (role === "owner") await ensureConversation();
+        await refreshHiddenMessages();
         await loadInitial();
         if (destroyed) return;
         subscribe();
