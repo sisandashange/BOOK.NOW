@@ -68,7 +68,7 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
     let destroyed = false;
 
     addStyles();
-    root.innerHTML = '<div class="bn-chat"><div class="bn-chat-head"><div><div><strong>BOOK.NOW Support</strong><div class="bn-chat-muted">Private chat with the BOOK.NOW founder</div></div></div><span data-chat-state>Connecting…</span></div><div class="bn-chat-messages" data-chat-messages aria-live="polite"><div class="bn-chat-muted">Your messages will appear here.</div></div><button type="button" class="bn-chat-new-pill" data-chat-new hidden>↓ New messages</button><div class="bn-chat-composer"><textarea data-chat-text maxlength="4000" placeholder="Type your message…"></textarea><div class="bn-chat-file" data-chat-file></div><div class="bn-chat-progress" data-chat-progress hidden><i></i></div><div class="bn-chat-actions"><input data-chat-input type="file" accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,audio/*" hidden><button type="button" class="bn-chat-btn secondary" data-chat-attach>＋ Attach</button><button type="button" class="bn-chat-btn secondary" data-chat-record>🎙 Voice note</button><button type="button" class="bn-chat-btn" data-chat-send>Send ↗</button></div><div class="bn-chat-status" data-chat-status role="status" aria-live="polite"></div></div></div>';
+    root.innerHTML = '<div class="bn-chat"><div class="bn-chat-head"><div><div><strong>BOOK.NOW Support</strong><div class="bn-chat-muted">Private chat with the BOOK.NOW founder</div></div></div><span data-chat-state>Connecting…</span></div><div class="bn-chat-messages" data-chat-messages aria-live="polite"><div class="bn-chat-muted">Your messages will appear here.</div></div><button type="button" class="bn-chat-new-pill" data-chat-new hidden>↓ New messages</button><div class="bn-chat-composer"><textarea data-chat-text maxlength="4000" placeholder="Type your message…"></textarea><div class="bn-chat-file" data-chat-file></div><div class="bn-chat-preview" data-chat-preview></div><div class="bn-chat-progress" data-chat-progress hidden><i></i></div><div class="bn-chat-actions"><input data-chat-input type="file" accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,audio/*" hidden><button type="button" class="bn-chat-btn secondary" data-chat-attach>＋ Attach</button><button type="button" class="bn-chat-btn secondary" data-chat-record>🎙 Hold to record</button><button type="button" class="bn-chat-btn" data-chat-send>Send ↗</button></div><div class="bn-chat-status" data-chat-status role="status" aria-live="polite"></div></div></div>';
 
     const messagesEl = root.querySelector("[data-chat-messages]");
     const stateEl = root.querySelector("[data-chat-state]");
@@ -78,8 +78,8 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
     const statusEl = root.querySelector("[data-chat-status]");
     const sendBtn = root.querySelector("[data-chat-send]");
     const recordBtn = root.querySelector("[data-chat-record]");
-    const newPill=root.querySelector("[data-chat-new]"),progressEl=root.querySelector("[data-chat-progress]"),progressBar=progressEl.querySelector("i");
-    let initialRender=true;
+    const newPill=root.querySelector("[data-chat-new]"),progressEl=root.querySelector("[data-chat-progress]"),progressBar=progressEl.querySelector("i"),previewEl=root.querySelector("[data-chat-preview]");
+    let initialRender=true,recordHold=false,cancelRecording=false,recordTimer=null,recordStarted=0,pendingBubble=null;
 
     function status(message, error) {
       statusEl.textContent = message || "";
@@ -167,6 +167,10 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
       sending = true;
       sendBtn.disabled = true;
       status("Sending…");
+      pendingBubble=node("article","bn-chat-bubble mine bn-chat-pending");
+      if(body)pendingBubble.appendChild(node("p","",body));
+      if(file)pendingBubble.appendChild(node("div","bn-chat-meta",file.name+" · Sending"));
+      messagesEl.appendChild(pendingBubble);messagesEl.scrollTop=messagesEl.scrollHeight;
       let uploadedPath = null;
       try {
         await ensureConversation();
@@ -195,59 +199,43 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
         selectedFile = null;
         fileInput.value = "";
         fileLabel.textContent = "";
+        previewEl.replaceChildren();pendingBubble=null;
         await renderMessages();
         status("Message sent.");
       } catch (error) {
+        if(uploadedPath) await db.storage.from(BUCKET).remove([uploadedPath]);
+        if(pendingBubble){pendingBubble.classList.remove("bn-chat-pending");pendingBubble.classList.add("bn-chat-failed");pendingBubble.appendChild(node("div","bn-chat-meta","Not sent · "+(error.message||"Network error")));const retry=node("button","bn-chat-btn secondary","Retry");retry.type="button";retry.addEventListener("click",sendMessage);pendingBubble.appendChild(retry);}
         status(error.message || "Message could not be sent. Please try again.", true);
       } finally {
         sending = false;
         sendBtn.disabled = false;
+        progressEl.hidden=true;progressBar.style.width="0%";
       }
     }
 
-    async function startRecording() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
-        status("Voice recording is not available in this app version. You can attach an existing audio file instead.", true);
-        return;
-      }
-      try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        let mime = "";
-        ["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].some(type => {
-          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type)) { mime = type; return true; }
-          return false;
-        });
-        recorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
-        recordingParts = [];
-        recorder.ondataavailable = event => { if (event.data && event.data.size) recordingParts.push(event.data); };
-        recorder.onstop = () => {
-          const type = recorder && recorder.mimeType ? recorder.mimeType : (recordingParts[0] && recordingParts[0].type) || "audio/webm";
-          const ext = type.indexOf("mp4") >= 0 ? "m4a" : type.indexOf("ogg") >= 0 ? "ogg" : "webm";
-          const blob = new Blob(recordingParts, { type });
-          selectedFile = new File([blob], "voice-note-" + Date.now() + "." + ext, { type });
-          fileLabel.textContent = "Voice note ready · " + Math.ceil(selectedFile.size / 1024) + " KB";
-          mediaStream.getTracks().forEach(track => track.stop());
-          mediaStream = null;
-          recordBtn.textContent = "Record voice note";
-          recordBtn.classList.remove("recording");
-          status("Voice note ready to send.");
+    async function startRecording(){
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){status("Voice recording is not available in this app version.",true);return;}
+      try{
+        mediaStream=await navigator.mediaDevices.getUserMedia({audio:true});let mime="";
+        ["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].some(t=>{if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)){mime=t;return true;}return false;});
+        recorder=mime?new MediaRecorder(mediaStream,{mimeType:mime}):new MediaRecorder(mediaStream);recordingParts=[];cancelRecording=false;
+        recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordingParts.push(e.data);};
+        recorder.onstop=()=>{
+          clearInterval(recordTimer);if(mediaStream)mediaStream.getTracks().forEach(t=>t.stop());mediaStream=null;recordBtn.classList.remove("recording");recordBtn.textContent="🎙 Hold to record";
+          if(cancelRecording){recordingParts=[];status("Recording cancelled.");return;}
+          const type=recorder.mimeType||(recordingParts[0]&&recordingParts[0].type)||"audio/webm",ext=type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm";
+          selectedFile=new File([new Blob(recordingParts,{type})],"voice-note-"+Date.now()+"."+ext,{type});
+          fileLabel.textContent="Voice note · "+chatSize(selectedFile.size);previewEl.replaceChildren(chatVoice(URL.createObjectURL(selectedFile)));
+          status("Preview your voice note, then tap Send.");
         };
-        recorder.start();
-        recordBtn.textContent = "Stop recording";
-        recordBtn.classList.add("recording");
-        status("Recording… tap Stop recording when finished.");
-      } catch (error) {
-        if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
-        mediaStream = null;
-        status("Microphone permission was not granted or recording could not start.", true);
-      }
+        recorder.start(250);recordStarted=Date.now();recordBtn.classList.add("recording");recordBtn.textContent="Release to finish";
+        recordTimer=setInterval(()=>{const n=Math.min(120,Math.floor((Date.now()-recordStarted)/1000));status("● Recording "+Math.floor(n/60)+":"+String(n%60).padStart(2,"0")+" · slide left to cancel");if(n>=120){recordHold=false;stopRecording(false);}},250);
+        if(!recordHold)stopRecording(true);
+      }catch(e){if(mediaStream)mediaStream.getTracks().forEach(t=>t.stop());mediaStream=null;status("Microphone permission was not granted or recording could not start.",true);}
     }
-
+    function stopRecording(cancel){if(!recorder||recorder.state!=="recording")return;cancelRecording=!!cancel;recorder.stop();}
     root.querySelector("[data-chat-attach]").addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", () => {
-      selectedFile = fileInput.files && fileInput.files[0] || null;
-      fileLabel.textContent = selectedFile ? selectedFile.name + " · " + Math.ceil(selectedFile.size / 1024) + " KB" : "";
-    });
+    fileInput.addEventListener("change",()=>{selectedFile=fileInput.files&&fileInput.files[0]||null;fileLabel.textContent=selectedFile?selectedFile.name+" · "+chatSize(selectedFile.size):"";previewEl.replaceChildren();if(selectedFile&&selectedFile.type.startsWith("image/")){const img=node("img","bn-chat-image");img.src=URL.createObjectURL(selectedFile);img.alt="Selected photo preview";previewEl.appendChild(img);}else if(selectedFile&&selectedFile.type.startsWith("audio/"))previewEl.appendChild(chatVoice(URL.createObjectURL(selectedFile)));});
     sendBtn.addEventListener("click", sendMessage);
     messagesEl.addEventListener("scroll",()=>{if(messagesEl.scrollHeight-messagesEl.scrollTop-messagesEl.clientHeight<90)newPill.hidden=true;});
     newPill.addEventListener("click",()=>{messagesEl.scrollTo({top:messagesEl.scrollHeight,behavior:"smooth"});newPill.hidden=true;});
@@ -256,10 +244,10 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
     textEl.addEventListener("keydown", event => {
       if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
     });
-    recordBtn.addEventListener("click", () => {
-      if (recorder && recorder.state === "recording") recorder.stop();
-      else startRecording();
-    });
+    recordBtn.addEventListener("pointerdown",e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();recordHold=true;cancelRecording=false;try{recordBtn.setPointerCapture(e.pointerId);}catch(_){}startRecording();});
+    recordBtn.addEventListener("pointermove",e=>{if(!recordHold||!recorder||recorder.state!=="recording")return;const r=recordBtn.getBoundingClientRect();cancelRecording=e.clientX<r.left-55;recordBtn.textContent=cancelRecording?"Release to cancel":"Release to finish";});
+    const releaseRecord=()=>{if(!recordHold)return;recordHold=false;if(recorder&&recorder.state==="recording")stopRecording(cancelRecording);};
+    recordBtn.addEventListener("pointerup",releaseRecord);recordBtn.addEventListener("pointercancel",()=>{recordHold=false;stopRecording(true);});
 
     const init = async () => {
       const { data, error } = await db.auth.getUser();
@@ -286,7 +274,8 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
       destroy: function () {
         destroyed = true;
         if (channel) db.removeChannel(channel);
-        if (recorder && recorder.state === "recording") recorder.stop();
+        clearInterval(recordTimer);
+        if (recorder && recorder.state === "recording") { cancelRecording=true; recorder.stop(); }
         if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
       }
     };
