@@ -2,6 +2,7 @@
 -- Never run this fixture against production.
 CREATE SCHEMA net;
 CREATE SCHEMA extensions;
+CREATE SCHEMA private;
 CREATE TABLE net._http_response (
   id bigint PRIMARY KEY,
   status_code integer NOT NULL,
