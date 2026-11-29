@@ -394,3 +394,4 @@
 
   window.BookNowSupportChat = { mountOwner, mountFounder };
 })();
+// Support chat feature branch verification
