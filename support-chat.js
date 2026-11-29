@@ -306,13 +306,15 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
     const db = options.db;
     const root = options.root;
     addStyles();
-    root.innerHTML = '<div class="bn-chat-founder-layout"><div class="bn-chat-founder-list"><div class="bn-chat-head"><div><strong>Support Inbox</strong><div class="bn-chat-muted">Shop owner conversations</div></div></div><div class="bn-chat-inbox" data-inbox-list><div class="bn-chat-muted">Loading conversations…</div></div></div><div class="bn-chat-thread-column"><button type="button" class="bn-chat-mobile-back" data-inbox-back>← All conversations</button><div class="bn-chat-thread-wrap" data-thread-wrap><div class="bn-chat bn-chat-muted">Choose a shop to open its private conversation.</div></div></div></div>';
+    root.innerHTML = '<div class="bn-chat-founder-layout"><div class="bn-chat-founder-list"><div class="bn-chat-head"><div><strong>Messages</strong><div class="bn-chat-muted">BOOK.NOW shop support</div></div></div><input class="bn-chat-inbox-search" type="search" data-inbox-search placeholder="Search conversations" aria-label="Search conversations"><div class="bn-chat-inbox" data-inbox-list><div class="bn-chat-muted">Loading conversations…</div></div></div><div class="bn-chat-thread-column"><button type="button" class="bn-chat-mobile-back" data-inbox-back>← All conversations</button><div class="bn-chat-thread-wrap" data-thread-wrap><div class="bn-chat bn-chat-muted">Choose a shop to open its private conversation.</div></div></div></div>';
     const list = root.querySelector("[data-inbox-list]");
     const threadWrap = root.querySelector("[data-thread-wrap]");
     let activeId = null;
     let thread = null;
     let channel = null;
     let destroyed = false;
+    let inboxRows = [];
+    const searchInput = root.querySelector("[data-inbox-search]");
 
     async function loadInbox() {
       const { data, error } = await db.from("support_conversations")
@@ -322,13 +324,24 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
         list.replaceChildren(node("div","bn-chat-muted","Could not load support inbox. " + error.message));
         return;
       }
+      inboxRows = data || [];
+      if (typeof options.onUnread === "function") options.onUnread(inboxRows.reduce((sum, item) => sum + Number(item.founder_unread_count || 0), 0));
+      renderInboxRows();
+    }
+
+    function renderInboxRows() {
       list.replaceChildren();
-      if (typeof options.onUnread === "function") options.onUnread((data || []).reduce((sum, item) => sum + Number(item.founder_unread_count || 0), 0));
-      if (!data || !data.length) {
-        list.appendChild(node("div","bn-chat-muted","No shop owners have started a conversation yet."));
+      const query = String(searchInput && searchInput.value || "").trim().toLowerCase();
+      const rows = inboxRows.filter(conversation => {
+        const store = Array.isArray(conversation.stores) ? conversation.stores[0] : conversation.stores;
+        const name = store && store.store_name ? store.store_name : "Shop";
+        return !query || name.toLowerCase().includes(query) || String(conversation.last_message_preview || "").toLowerCase().includes(query);
+      });
+      if (!rows.length) {
+        list.appendChild(node("div","bn-chat-muted",inboxRows.length ? "No matching conversations." : "No shop owners have started a conversation yet."));
         return;
       }
-      data.forEach(conversation => {
+      rows.forEach(conversation => {
         const store = Array.isArray(conversation.stores) ? conversation.stores[0] : conversation.stores;
         const name = store && store.store_name ? store.store_name : "Shop";
         const button = node("button","bn-chat-inbox-item" + (activeId === conversation.id ? " active" : "") + (conversation.founder_unread_count>0 ? " unread" : ""));
@@ -342,6 +355,8 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
         list.appendChild(button);
       });
     }
+
+    if (searchInput) searchInput.addEventListener("input", renderInboxRows);
 
     async function openConversation(id) {
       if (thread) thread.destroy();
