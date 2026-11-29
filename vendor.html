@@ -1341,7 +1341,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       if (!activeVendor) return alert("Please select a shop first.");
       showTab("support");
       if (supportChat) supportChat.destroy();
-      supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("support-chat-root") });
+      supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("support-chat-root"), onUnread: count => { $("tab-support-btn").textContent = count ? "Support (" + count + ")" : "Support"; } });
     });
     $("stats-refresh-btn").addEventListener("click", async () => { await loadOrders(); renderStats(); });
     $("stats-csv-btn").addEventListener("click", downloadBookingsCsv);
@@ -1467,7 +1467,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         await checkSubscriptionAndRender();
         if ($("support-tab").style.display !== "none") {
           showTab("support");
-          supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("support-chat-root") });
+          supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("support-chat-root"), onUnread: count => { $("tab-support-btn").textContent = count ? "Support (" + count + ")" : "Support"; } });
         }
       } catch (err) {
         alert("Could not switch business: " + err.message);
