@@ -56,7 +56,7 @@ assert.ok(read("terms.html").includes("Creating a BOOK.NOW customer account is o
 
 const manage = read("manage.html");
 const sendPush = read("supabase/functions/send-push/index.ts");
-assert.ok(nav.includes("oneSignal.login(nextId)") && nav.includes("oneSignal.logout()"), "Customer OneSignal identity must follow authenticated account sign-in and sign-out");
+assert.ok(nav.includes("oneSignal.login(targetId)") && nav.includes("oneSignal.logout()"), "Customer OneSignal identity must follow authenticated account sign-in and sign-out");
 assert.ok(nav.includes("BOOKNOW_IS_CUSTOMER_BOOKING") && nav.includes("list_my_customer_booking_receipts"), "Only bookings owned by the signed-in customer may expose notification controls");
 assert.ok(nav.includes("BOOKNOW_ENABLE_CUSTOMER_PUSH") && nav.includes("oneSignal.register()"), "Signed-in customers must be able to enable native OneSignal notifications");
 assert.ok(!nav.includes("await oneSignal.onesignalInfo"), "Customer notification registration must use the proven login/register bridge rather than the failing info lookup");
