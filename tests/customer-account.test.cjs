@@ -92,3 +92,8 @@ assert.ok(nav.includes('id="customer-drawer-badge"') && nav.includes('badge.hidd
 assert.ok(nav.includes('aria-label="Registered BOOK.NOW account"'), "The customer account badge must have an accessible label");
 assert.ok(nav.includes('viewBox="0 0 24 24"') && nav.includes('fill="currentColor"') && !nav.includes('<circle cx="10" cy="10" r="9"'), "The customer badge must use the scalloped blue verified-seal shape rather than a plain circle");
 assert.ok(css.includes(".customer-account-badge") , "The registered-account badge must have dedicated styling");
+
+assert.ok(nav.includes("let bookingRenderPromise = null") && nav.includes("if (bookingRenderPromise) return bookingRenderPromise"), "Concurrent customer receipt refreshes must share one in-flight request");
+assert.ok(nav.includes("let bookingsLoaded = false") && nav.includes("if(!bookingsLoaded) list.innerHTML"), "Refreshing existing booking history must not replace it with a loading flash");
+assert.ok(nav.includes('document.addEventListener("visibilitychange"') && !nav.includes('window.addEventListener("focus", () => {'), "Booking history must refresh only after a real background-to-foreground return, not initial focus");
+assert.ok(nav.includes("const initialUserId = currentSession?.user?.id || null") && nav.includes('if(!userChanged && event!=="USER_UPDATED") return'), "Supabase INITIAL_SESSION and token refresh events must not trigger a second initial booking-history load");
