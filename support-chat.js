@@ -335,7 +335,7 @@
   }
 
   function mountOwner(options) {
-    return mountThread({ db:options.db, role:"owner", storeId:options.storeId, root:options.root });
+    return mountThread({ db:options.db, role:"owner", storeId:options.storeId, root:options.root, onUnread:options.onUnread });
   }
 
   function mountFounder(options) {
