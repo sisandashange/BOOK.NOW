@@ -5,6 +5,7 @@ CREATE SCHEMA extensions;
 CREATE SCHEMA private;
 CREATE ROLE anon;
 CREATE ROLE authenticated;
+CREATE ROLE service_role;
 CREATE TABLE net._http_response (
   id bigint PRIMARY KEY,
   status_code integer NOT NULL,
@@ -40,7 +41,6 @@ CREATE TABLE public.bookings (
   reminder_attempts integer DEFAULT 0
 );
 CREATE TABLE public.customer_push_subscriptions(booking_id uuid NOT NULL);
-CREATE TABLE public.customer_onesignal_subscriptions(booking_id uuid NOT NULL);
 
 CREATE OR REPLACE FUNCTION public.compute_appointment_at(p_store_id uuid, p_business_date date, p_time time)
 RETURNS timestamptz
@@ -50,6 +50,7 @@ AS $$
   SELECT (p_business_date + p_time) AT TIME ZONE 'Africa/Johannesburg'
 $$;
 
+\ir ../migrations/20261119192301_customer_onesignal_notifications_reconcile.sql
 \ir ../migrations/20261122212947_make_booking_reminder_response_parsing_safe.sql
 \ir ../migrations/20261129110000_customer_account_notification_targets.sql
 
