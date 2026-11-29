@@ -74,3 +74,9 @@ assert.ok(nav.includes('href="index.html#saved-shops"'), "Existing saved shops d
 
 assert.ok(nav.includes("median.webview.setZoom") && nav.includes("median_library_ready"), "Desktop mode must use Median native WebView zoom when the bridge is ready");
 assert.ok(nav.includes("Math.min(1, screenWidth / desktopViewportWidth)"), "Desktop zoom must fit the wide page to the device screen");
+
+assert.ok(account.includes('id="profile-avatar"') && account.includes('id="profile-display-name"'), "Profile must show a clear customer identity header");
+assert.ok(nav.includes('$("profile-avatar").textContent=nameInitials(profileName||user.email)'), "Profile identity must reflect the signed-in customer");
+assert.ok(nav.includes('$("profile-display-name").textContent=full_name'), "Saved profile name must refresh the visible identity header");
+assert.ok(account.includes("Your email address is used to sign in and cannot be changed here."), "Profile must explain why the sign-in email is read-only");
+assert.ok(account.includes('id="customer-signout"') && account.includes("End your BOOK.NOW session on this device."), "Profile must retain an explicit sign-out action");

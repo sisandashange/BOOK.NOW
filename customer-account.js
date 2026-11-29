@@ -257,9 +257,13 @@
         if(error) throw error;
         profile=await getProfile(user.id);
       }
-      $("profile-name").value=profile?.full_name||"";
+      const profileName=profile?.full_name||"";
+      $("profile-name").value=profileName;
       $("profile-phone").value=profile?.phone||"";
       $("profile-email").value=user.email||"";
+      $("profile-avatar").textContent=nameInitials(profileName||user.email);
+      $("profile-display-name").textContent=profileName||"Customer";
+      $("profile-display-email").textContent=user.email||"";
       updateDrawer(session,profile);
       await renderBookings();
     }
@@ -332,7 +336,11 @@
         const {error}=await db.from("customer_profiles").update({full_name,phone,updated_at:new Date().toISOString()}).eq("id",currentSession.user.id);
         if(error)throw error;
         updateDrawer(currentSession,{full_name});
+        $("profile-avatar").textContent=nameInitials(full_name);
+        $("profile-display-name").textContent=full_name;
+        $("profile-display-email").textContent=currentSession.user.email||"";
         $("profile-message").textContent="Profile saved.";
+        $("profile-message").className="account-message success";
       }catch(error){$("profile-message").textContent=error.message||"Profile could not be saved.";}
       finally{setBusy(false);}
     });
