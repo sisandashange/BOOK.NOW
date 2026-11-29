@@ -312,7 +312,11 @@
         channel = db.channel("support-chat-" + role + "-" + conversationId)
           .on("postgres_changes", { event:"INSERT", schema:"public", table:"support_messages", filter:"conversation_id=eq." + conversationId }, payload => {
             if (payload.new && payload.new.sender_id !== user.id) renderMessages().catch(error => status(error.message, true));
-          }).subscribe();
+          }).subscribe(status => {
+            if (status === "SUBSCRIBED" && !destroyed) {
+              renderMessages().catch(error => status(error.message, true));
+            }
+          });
       }
     };
     init().catch(error => {
