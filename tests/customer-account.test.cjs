@@ -59,6 +59,7 @@ const sendPush = read("supabase/functions/send-push/index.ts");
 assert.ok(nav.includes("oneSignal.login(nextId)") && nav.includes("oneSignal.logout()"), "Customer OneSignal identity must follow authenticated account sign-in and sign-out");
 assert.ok(nav.includes("BOOKNOW_IS_CUSTOMER_BOOKING") && nav.includes("list_my_customer_booking_receipts"), "Only bookings owned by the signed-in customer may expose notification controls");
 assert.ok(nav.includes("BOOKNOW_ENABLE_CUSTOMER_PUSH") && nav.includes("oneSignal.register()"), "Signed-in customers must be able to enable native OneSignal notifications");
+assert.ok(!nav.includes("onesignalInfo"), "Customer notification registration must use the proven login/register bridge rather than the failing info lookup");
 assert.ok(store.includes('display:none;width:100%') && store.includes("BOOKNOW_IS_CUSTOMER_BOOKING"), "Guest booking receipts must not display the notification button");
 assert.ok(manage.includes("BOOKNOW_IS_CUSTOMER_BOOKING") && manage.includes("refreshManageAlertsVisibility"), "Manage booking must hide notification controls for guests and unrelated accounts");
 assert.ok(sendPush.includes("customer_user_id") && sendPush.includes("include_aliases: { external_id: [customerExternalId] }"), "Customer notifications must target the authenticated OneSignal external ID");
