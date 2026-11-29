@@ -114,6 +114,17 @@ const supportChat = read("support-chat.js");
 assert.ok(supportChat.includes("MediaRecorder"), "Support chat must support in-app voice-note recording");
 assert.ok(supportChat.includes("createSignedUrl"), "Private attachments must be opened through short-lived signed URLs");
 assert.ok(supportChat.includes("mark_support_messages_read"), "Support chat must acknowledge read messages through the protected RPC");
+
+assert.ok(supportChat.includes("bn-chat-date") && supportChat.includes("chatDayLabel"), "Support chat groups messages under date dividers");
+assert.ok(supportChat.includes("bn-chat-receipt") && supportChat.includes("read_at"), "Support chat shows sent/read receipts from read_at");
+assert.ok(supportChat.includes("bn-chat-new-pill"), "Support chat preserves scroll position and offers a jump-to-new-messages pill");
+assert.ok(supportChat.includes("bn-voice-player") && supportChat.includes("bn-voice-speed"), "Voice notes use a custom player with playback speed");
+assert.ok(supportChat.includes("pointerdown") && supportChat.includes("slide left to cancel") && supportChat.includes("120"), "Voice notes use hold-to-record with cancellation and a two-minute limit");
+assert.ok(supportChat.includes("uploadWithProgress") && supportChat.includes("upload.onprogress"), "Support attachments report upload progress");
+assert.ok(supportChat.includes("bn-chat-pending") && supportChat.includes("Retry"), "Support messages send optimistically and offer retry on failure");
+assert.ok(!supportChat.includes("data-inbox-refresh"), "Founder inbox refreshes through Realtime without a manual Refresh button");
+assert.ok(supportChat.includes("owner_unread_count") && supportChat.includes("support-owner-unread"), "Partner Support tab receives the owner's total unread count");
+
 assert.ok(supportChat.includes("db.channel("), "Support chat must subscribe to realtime message updates");
 assert.ok(supportChat.includes("MAX_FILE = 10 * 1024 * 1024"), "Support attachments must enforce the 10 MB client-side limit");
 assert.ok(vendor.includes('src="support-chat.js"') && vendor.includes('id="support-tab"'), "Partner dashboard must load and expose its support chat");
