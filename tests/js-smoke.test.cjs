@@ -143,6 +143,10 @@ assert.ok(supportChat.includes("Delete for you") && supportChat.includes("Delete
 assert.ok(supportChat.includes("bn-reply-quote") && supportChat.includes("bn-replying"),
   "Support chat must show quoted messages and a reply composer preview");
 const supportDeleteMigration = read("supabase/migrations/20261130200000_support_chat_message_delete_options.sql");
+const supportDeletePrivilegeMigration = read("supabase/migrations/20261130201000_restrict_support_chat_trigger_function_execute.sql");
+assert.ok(supportDeletePrivilegeMigration.includes("revoke all on function public.update_support_preview_after_global_delete()") &&
+  supportDeletePrivilegeMigration.includes("from public, anon, authenticated"),
+  "Support chat trigger functions must not be callable through the exposed Data API");
 assert.ok(supportDeleteMigration.includes("support_message_user_deletions") &&
   supportDeleteMigration.includes("Message authors may delete their own messages for everyone") &&
   supportDeleteMigration.includes("deleted_for_everyone_by = (select auth.uid())"),
