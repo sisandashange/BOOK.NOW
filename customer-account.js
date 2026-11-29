@@ -206,12 +206,20 @@
       });
     });
     window.addEventListener("hashchange", syncAccountSection);
+    let bookingRenderPromise = null;
+    let bookingsLoaded = false;
     async function renderBookings() {
+      if (bookingRenderPromise) return bookingRenderPromise;
       const list=$("customer-booking-list");
-      list.innerHTML='<div class="account-empty">Loading your bookings…</div>';
+      const request = (async () => {
+      if(!bookingsLoaded) list.innerHTML='<div class="account-empty">Loading your bookings…</div>';
       const {data,error}=await db.rpc("list_my_customer_booking_receipts");
       if(error) throw error;
-      if(!Array.isArray(data)||!data.length){list.innerHTML='<div class="account-empty">No bookings are linked to this account yet.<br>You can still book as a guest, or link an earlier booking below.</div>';return;}
+      if(!Array.isArray(data)||!data.length){
+        list.innerHTML='<div class="account-empty">No bookings are linked to this account yet.<br>You can still book as a guest, or link an earlier booking below.</div>';
+        bookingsLoaded = true;
+        return;
+      }
       list.replaceChildren();
       data.forEach(b=>{
         const item=document.createElement("article"); item.className="account-booking";
@@ -244,9 +252,27 @@
         }else{ note.textContent="This receipt has been closed. Your booking remains in your history."; }
         item.appendChild(note); list.appendChild(item);
       });
+      bookingsLoaded = true;
+      })();
+      bookingRenderPromise = request;
+      try {
+        await request;
+      } finally {
+        if (bookingRenderPromise === request) bookingRenderPromise = null;
+      }
     }
-    window.addEventListener("focus", () => {
-      if (currentSession && isAccountPage) renderBookings().catch(error => console.warn("Could not refresh customer receipts:", error));
+    // Refresh only after the page has actually been hidden and then reopened.
+    // A normal initial WebView focus must not trigger a second first-load request.
+    let accountPageWasHidden = false;
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        accountPageWasHidden = true;
+        return;
+      }
+      if (accountPageWasHidden) {
+        accountPageWasHidden = false;
+        if (currentSession && isAccountPage) renderBookings().catch(error => console.warn("Could not refresh customer receipts:", error));
+      }
     });
     async function showSignedIn(session) {
       currentSession=session;
@@ -375,11 +401,16 @@
       if(error){$("profile-message").textContent=error.message;return;}
       currentSession=null;showSignedOut();setMessage("You have signed out.");
     });
-    const {data:{session},error}=await db.auth.getSession();
-    if(error)throw error;
-    currentSession=session;
-    if(session && !recoveryPending){await showSignedIn(session);}else if(!recoveryPending)showSignedOut();
+    // init() already resolved the current session before accountPageInit runs.
+    // Render it once here; Supabase's INITIAL_SESSION callback below is ignored
+    // when it represents that same user.
+    const initialUserId = currentSession?.user?.id || null;
+    if(currentSession && !recoveryPending){await showSignedIn(currentSession);}else if(!recoveryPending)showSignedOut();
+    let accountAuthUserId = initialUserId;
     db.auth.onAuthStateChange((event,session)=>{
+      const nextUserId = session?.user?.id || null;
+      const userChanged = nextUserId !== accountAuthUserId;
+      accountAuthUserId = nextUserId;
       currentSession=session;
       if(event==="PASSWORD_RECOVERY" && recoveryForm){
         recoveryForm.hidden=false;
@@ -388,7 +419,10 @@
         $("reset-new-password").focus();
         return;
       }
-      if(!session){showSignedOut();return;}
+      if(!session){if(userChanged)showSignedOut();return;}
+      // INITIAL_SESSION and token refreshes for the already-rendered user must not
+      // rebuild the account screen or fetch booking history a second time.
+      if(!userChanged && event!=="USER_UPDATED") return;
       // Avoid awaiting Supabase calls inside the auth callback; render on the next task.
       Promise.resolve().then(()=>showSignedIn(session)).catch(error=>setMessage(error.message||"Account could not be loaded.","error"));
     });

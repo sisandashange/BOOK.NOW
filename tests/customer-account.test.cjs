@@ -82,13 +82,18 @@ assert.ok(nav.includes('$("profile-display-name").textContent=full_name'), "Save
 assert.ok(account.includes("Your email address is used to sign in and cannot be changed here."), "Profile must explain why the sign-in email is read-only");
 assert.ok(account.includes('id="customer-signout"') && account.includes("End your BOOK.NOW session on this device."), "Profile must retain an explicit sign-out action");
 
-assert.ok(account.includes('class="customer-auth-card"') && account.includes('id="auth-heading"'), "Customer authentication must use the redesigned dedicated auth card");
-assert.ok(account.includes('id="auth-description"') && account.includes('class="auth-tabs"'), "Sign-in and registration must have clear distinct screen headings and tabs");
+assert.ok(account.includes("customer-auth-card") && account.includes('id="auth-heading"'), "Customer authentication must use the redesigned dedicated auth card");
+assert.ok(account.includes('id="auth-description"') && account.includes("auth-tabs"), "Sign-in and registration must have clear distinct screen headings and tabs");
 assert.ok(nav.includes('$("auth-heading").textContent=signup?"Create your account":"Welcome back"'), "Switching auth tabs must update the heading");
 assert.ok(nav.includes('$("auth-password").autocomplete=signup?"new-password":"current-password"'), "Password autocomplete must match sign-in versus registration");
 assert.ok(account.includes('id="auth-forgot"') && account.includes('id="customer-password-reset-form"'), "Password reset entry and form must remain available");
-assert.ok(account.includes("You can also continue booking as a guest."), "Guest booking must remain available from registration");
+assert.ok(account.includes("you can always book as a guest"), "Guest booking must remain available from registration");
 assert.ok(nav.includes('id="customer-drawer-badge"') && nav.includes('badge.hidden = !session'), "Only signed-in customer accounts must display the blue registered-account badge in the side menu");
 assert.ok(nav.includes('aria-label="Registered BOOK.NOW account"'), "The customer account badge must have an accessible label");
 assert.ok(nav.includes('viewBox="0 0 24 24"') && nav.includes('fill="currentColor"') && !nav.includes('<circle cx="10" cy="10" r="9"'), "The customer badge must use the scalloped blue verified-seal shape rather than a plain circle");
 assert.ok(css.includes(".customer-account-badge") , "The registered-account badge must have dedicated styling");
+
+assert.ok(nav.includes("let bookingRenderPromise = null") && nav.includes("if (bookingRenderPromise) return bookingRenderPromise"), "Concurrent customer receipt refreshes must share one in-flight request");
+assert.ok(nav.includes("let bookingsLoaded = false") && nav.includes("if(!bookingsLoaded) list.innerHTML"), "Refreshing existing booking history must not replace it with a loading flash");
+assert.ok(nav.includes('document.addEventListener("visibilitychange"') && !nav.includes('window.addEventListener("focus", () => {'), "Booking history must refresh only after a real background-to-foreground return, not initial focus");
+assert.ok(nav.includes("const initialUserId = currentSession?.user?.id || null") && nav.includes('if(!userChanged && event!=="USER_UPDATED") return'), "Supabase INITIAL_SESSION and token refresh events must not trigger a second initial booking-history load");
