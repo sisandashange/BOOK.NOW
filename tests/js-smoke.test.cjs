@@ -22,7 +22,7 @@ const htmlFiles = ["index.html", "store.html", "manage.html", "vendor.html", "pa
 let inlineCount = 0;
 for (const file of htmlFiles) inlineCount += checkInlineScripts(file);
 
-for (const file of ["booking-utils.js", "qr.js", "i18n.js", "sw.js", "customer-account.js"]) {
+for (const file of ["booking-utils.js", "qr.js", "i18n.js", "sw.js", "customer-account.js", "support-chat.js"]) {
   new vm.Script(read(file), { filename: file });
 }
 
@@ -109,6 +109,19 @@ assert.ok(vendor.includes('.delete().eq("id",id).eq("store_id",storeId).select("
   "Permanent staff removal must be scoped to the active shop and verify the deletion");
 assert.ok(vendor.includes("async function deleteService(service, button)") && vendor.includes("Service permanently deleted."),
   "Service removal must confirm permanent deletion and preserve booking history");
+
+const supportChat = read("support-chat.js");
+assert.ok(supportChat.includes("MediaRecorder"), "Support chat must support in-app voice-note recording");
+assert.ok(supportChat.includes("createSignedUrl"), "Private attachments must be opened through short-lived signed URLs");
+assert.ok(supportChat.includes("mark_support_messages_read"), "Support chat must acknowledge read messages through the protected RPC");
+assert.ok(supportChat.includes("db.channel("), "Support chat must subscribe to realtime message updates");
+assert.ok(supportChat.includes("MAX_FILE = 10 * 1024 * 1024"), "Support attachments must enforce the 10 MB client-side limit");
+assert.ok(vendor.includes('src="support-chat.js"') && vendor.includes('id="support-tab"'), "Partner dashboard must load and expose its support chat");
+const supportMigration = read("supabase/migrations/20261129130000_private_shop_owner_founder_support_chat.sql");
+assert.ok(supportMigration.includes("public.is_founder_mfa()"), "Founder chat access must require the existing MFA helper");
+assert.ok(supportMigration.includes("s.profile_id = (select auth.uid())"), "Owner chat access must be scoped to the owning profile");
+assert.ok(supportMigration.includes("public.support_messages") && supportMigration.includes("support-chat"), "Support chat messages and private attachment storage must be provisioned");
+
 const subscriptionIntegrityMigration = read("supabase/migrations/20261128090000_harden_subscription_payment_requests.sql");
 assert.ok(subscriptionIntegrityMigration.includes("guard_subscription_payment_request_insert"),
   "Subscription requests must be validated server-side");
