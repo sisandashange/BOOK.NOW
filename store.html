@@ -633,8 +633,8 @@
         if (!isOwned) throw new Error("Sign in to the BOOK.NOW account linked to this booking to enable notifications.");
         const channel = await window.BOOKNOW_ENABLE_CUSTOMER_PUSH?.();
         if (channel === "native") {
-          btn.textContent = "Notifications are on";
-          note.textContent = "Notifications are linked to your BOOK.NOW account on this device.";
+          btn.textContent = "Notification setup requested";
+          note.textContent = "Your device is linked to your BOOK.NOW account. Allow notifications when Android prompts, or enable them in your phone settings.";
           return;
         }
 
