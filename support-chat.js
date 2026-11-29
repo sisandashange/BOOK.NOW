@@ -719,7 +719,7 @@
       if (!ids.length) return;
       try {
         var r = await db.from("support_messages")
-          .select("id,conversation_id,sender_id,sender_role,message_type,body,attachment_name")
+          .select("id,conversation_id,sender_id,sender_role,message_type,body,attachment_name,deleted_for_everyone_at")
           .in("id", ids);
         if (r.error) return;
         var parents = new Map((r.data || []).map(function (m) { return [m.id, m]; }));
@@ -860,7 +860,12 @@
     }
     function onUpdate(row) {
       var m = row && msgs.get(row.id);
-      if (m) { Object.assign(m, row); refresh(m); }
+      if (m) {
+        Object.assign(m, row); refresh(m);
+        msgs.forEach(function (reply) {
+          if (reply.reply_to_message_id === row.id) { reply._replyParent = m; refresh(reply); }
+        });
+      }
     }
     function onHiddenMessage(row) {
       if (!row || row.user_id !== user.id) return;
