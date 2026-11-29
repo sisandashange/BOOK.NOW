@@ -198,3 +198,21 @@ BEGIN
   RETURN jsonb_build_object('success', true, 'message', 'Alerts are on for this booking.');
 END;
 $function$;
+
+REVOKE ALL ON FUNCTION public.save_my_booking_push(text,text,text,text,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_my_booking_push(text,text,text,text,text,text) TO authenticated;
+
+-- The old device-per-booking OneSignal registration path is no longer used.
+-- Prevent old clients or guests from adding new legacy mappings.
+REVOKE ALL ON FUNCTION public.save_my_booking_onesignal(text,text,text,text) FROM PUBLIC, anon, authenticated;
+
+-- Remove stored push endpoints belonging to guest bookings. Booking history is untouched.
+DELETE FROM public.customer_push_subscriptions AS c
+USING public.bookings AS b
+WHERE c.booking_id = b.id
+  AND b.customer_user_id IS NULL;
+
+DELETE FROM public.customer_onesignal_subscriptions AS c
+USING public.bookings AS b
+WHERE c.booking_id = b.id
+  AND b.customer_user_id IS NULL;
