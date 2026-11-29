@@ -68,10 +68,13 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
     let destroyed = false;
 
     addStyles();
-    root.innerHTML = '<div class="bn-chat"><div class="bn-chat-head"><div><div><strong>BOOK.NOW Support</strong><div class="bn-chat-muted">Private chat with the BOOK.NOW founder</div></div></div><span data-chat-state>Connecting…</span></div><div class="bn-chat-messages" data-chat-messages aria-live="polite"><div class="bn-chat-muted">Your messages will appear here.</div></div><button type="button" class="bn-chat-new-pill" data-chat-new hidden>↓ New messages</button><div class="bn-chat-composer"><textarea data-chat-text maxlength="4000" placeholder="Type your message…"></textarea><div class="bn-chat-file" data-chat-file></div><div class="bn-chat-preview" data-chat-preview></div><div class="bn-chat-progress" data-chat-progress hidden><i></i></div><div class="bn-chat-actions"><input data-chat-input type="file" accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,audio/*" hidden><button type="button" class="bn-chat-btn secondary" data-chat-attach>＋ Attach</button><button type="button" class="bn-chat-btn secondary" data-chat-record>🎙 Hold to record</button><button type="button" class="bn-chat-btn" data-chat-send>Send ↗</button></div><div class="bn-chat-status" data-chat-status role="status" aria-live="polite"></div></div></div>';
+    root.innerHTML = '<div class="bn-chat"><div class="bn-chat-head"><div><div><strong data-chat-title>BOOK.NOW Support</strong><div class="bn-chat-muted" data-chat-subtitle>Private chat with the BOOK.NOW founder</div></div></div><span data-chat-state>Connecting…</span></div><div class="bn-chat-messages" data-chat-messages aria-live="polite"><div class="bn-chat-muted">Your messages will appear here.</div></div><button type="button" class="bn-chat-new-pill" data-chat-new hidden>↓ New messages</button><div class="bn-chat-composer"><textarea data-chat-text maxlength="4000" placeholder="Type your message…"></textarea><div class="bn-chat-file" data-chat-file></div><div class="bn-chat-preview" data-chat-preview></div><div class="bn-chat-progress" data-chat-progress hidden><i></i></div><div class="bn-chat-actions"><input data-chat-input type="file" accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,audio/*" hidden><button type="button" class="bn-chat-btn secondary" data-chat-attach>＋ Attach</button><button type="button" class="bn-chat-btn secondary" data-chat-record>🎙 Hold to record</button><button type="button" class="bn-chat-btn" data-chat-send>Send ↗</button></div><div class="bn-chat-status" data-chat-status role="status" aria-live="polite"></div></div></div>';
 
     const messagesEl = root.querySelector("[data-chat-messages]");
     const stateEl = root.querySelector("[data-chat-state]");
+    const titleEl=root.querySelector("[data-chat-title]"),subtitleEl=root.querySelector("[data-chat-subtitle]");
+    if(titleEl)titleEl.textContent=opts.conversationName||"BOOK.NOW Support";
+    if(subtitleEl)subtitleEl.textContent=role==="founder"?"Private conversation with this shop owner":"Private chat with the BOOK.NOW founder";
     const textEl = root.querySelector("[data-chat-text]");
     const fileInput = root.querySelector("[data-chat-input]");
     const fileLabel = root.querySelector("[data-chat-file]");
@@ -286,7 +289,7 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
     const db=options.db;let dead=false,channel=null;
     async function refresh(){const {data,error}=await db.from("support_conversations").select("owner_unread_count");if(!error&&typeof options.onUnread==="function")options.onUnread((data||[]).reduce((n,r)=>n+Number(r.owner_unread_count||0),0));}
     channel=db.channel("support-owner-unread-"+options.storeId).on("postgres_changes",{event:"*",schema:"public",table:"support_conversations"},()=>{if(!dead)refresh();}).subscribe();
-    const thread=mountThread({db,role:"owner",storeId:options.storeId,root:options.root,onUnread:refresh});refresh();
+    const thread=mountThread({db,role:"owner",storeId:options.storeId,root:options.root,onUnread:refresh,conversationName:options.conversationName});refresh();
     return {destroy(){dead=true;thread.destroy();if(channel)db.removeChannel(channel);}};
   }
 
