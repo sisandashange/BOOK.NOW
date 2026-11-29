@@ -282,7 +282,7 @@
       $("auth-password").autocomplete=signup?"new-password":"current-password";
       $("auth-password").placeholder=signup?"Create a password (8 characters minimum)":"Enter your password";
       $("auth-forgot").hidden=signup;
-      $("auth-terms").textContent=signup?"Your account is free. You can also continue booking as a guest.":"Your account keeps your booking history together. No account? You can book as a guest.";
+      $("auth-terms").textContent=signup?"An account is optional — you can always book as a guest. Create a free account to keep bookings organised.":"An account is optional — you can always book as a guest. Sign in to view your booking history.";
       setMessage("");
     }));
     $("customer-auth-form").addEventListener("submit",async event=>{
