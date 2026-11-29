@@ -122,3 +122,8 @@ html.booknow-desktop-view body { width:100% !important; min-width:0 !important; 
 #signup-name-wrap[hidden],#auth-forgot[hidden]{display:none!important}
 @media(max-width:420px){.account-page{padding:22px 14px 48px}.customer-auth-card{padding:23px 19px 20px;border-radius:18px}.auth-intro{margin-top:23px}.auth-intro h1{font-size:24px}}
 @media(min-width:700px){.account-page{padding-top:54px}}
+
+.customer-drawer-account strong{display:flex;align-items:center;gap:6px;min-width:0}
+.customer-account-badge{display:inline-flex;flex:0 0 15px;width:15px;height:15px;color:#2563eb;vertical-align:middle}
+.customer-account-badge svg{display:block;width:100%;height:100%}
+.customer-account-badge[hidden]{display:none}
