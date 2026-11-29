@@ -145,6 +145,10 @@ assert.ok(supportRepliesMigration.includes("reply_to_message_id") && supportRepl
   "Support replies must be constrained to their original conversation");
 assert.ok(supportRepliesMigration.includes("support_message_reactions") && supportRepliesMigration.includes("public.is_founder_mfa()"),
   "Support reactions must use a private table with owner/founder participant policies");
+const supportReactionIndexMigration = read("supabase/migrations/20261129233912_index_support_message_reactions_user_id.sql");
+assert.ok(supportReactionIndexMigration.includes("support_message_reactions_user_id_idx"),
+  "Support reaction user foreign keys must be indexed");
+
 
 const supportMigration = read("supabase/migrations/20261129205243_private_shop_owner_founder_support_chat.sql");
 assert.ok(supportMigration.includes("public.is_founder_mfa()"), "Founder chat access must require the existing MFA helper");
