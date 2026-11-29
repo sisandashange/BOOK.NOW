@@ -131,14 +131,29 @@ assert.ok(supportChat.includes("owner_unread_count") && supportChat.includes("su
 assert.ok(supportChat.includes("db.channel("), "Support chat must subscribe to realtime message updates");
 assert.ok(supportChat.includes("reply_to_message_id") && supportChat.includes("setReply") && supportChat.includes("touchstart"),
   "Support chat must support swipe-right replies with persisted reply references");
+assert.ok(supportChat.includes("longPressTimer") && supportChat.includes("560") && supportChat.includes("showMessageMenu"),
+  "Support chat must open message actions on long press");
+assert.ok(!supportChat.includes("↩ Reply") && !supportChat.includes("＋ React") && !supportChat.includes("bn-msg-actions"),
+  "Message bubbles must not show visible Reply or React action buttons");
 assert.ok(supportChat.includes("support_message_reactions") && supportChat.includes("toggleReaction") && supportChat.includes("REACTIONS"),
-  "Support chat must support persistent emoji reactions");
+  "Support chat must support persistent emoji reactions through the long-press menu");
+assert.ok(supportChat.includes("Delete for you") && supportChat.includes("Delete for everyone") &&
+  supportChat.includes("support_message_user_deletions") && supportChat.includes("deleted_for_everyone_at"),
+  "Support chat must offer personal and sender-authorized global message deletion");
 assert.ok(supportChat.includes("bn-reply-quote") && supportChat.includes("bn-replying"),
   "Support chat must show quoted messages and a reply composer preview");
+const supportDeleteMigration = read("supabase/migrations/20261130200000_support_chat_message_delete_options.sql");
+assert.ok(supportDeleteMigration.includes("support_message_user_deletions") &&
+  supportDeleteMigration.includes("Message authors may delete their own messages for everyone") &&
+  supportDeleteMigration.includes("deleted_for_everyone_by = (select auth.uid())"),
+  "Message deletion must separate personal hides from sender-only global deletion");
+assert.ok(supportDeleteMigration.includes("Message authors remove deleted private chat attachments") &&
+  supportDeleteMigration.includes("support_message_user_deletions_user_conversation_idx"),
+  "Deleted attachments must be restricted and personal deletion lookups indexed");
 
 assert.ok(supportChat.includes("createSignedUrl"), "Private attachments must be opened through short-lived signed URLs");
 assert.ok(supportChat.includes("mark_support_messages_read"), "Support chat must acknowledge read messages through the protected RPC");
-assert.ok(vendor.includes('src="support-chat.js?v=3"') && vendor.includes('id="support-tab"'), "Partner dashboard must load the replacement support chat and expose its support tab");
+assert.ok(vendor.includes('src="support-chat.js?v=4"') && vendor.includes('id="support-tab"'), "Partner dashboard must load the replacement support chat and expose its support tab");
 
 const supportRepliesMigration = read("supabase/migrations/20261129233637_support_chat_replies_and_reactions.sql");
 assert.ok(supportRepliesMigration.includes("reply_to_message_id") && supportRepliesMigration.includes("validate_support_message_reply"),
