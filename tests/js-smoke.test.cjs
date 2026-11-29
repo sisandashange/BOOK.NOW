@@ -117,6 +117,7 @@ assert.ok(supportChat.includes("mark_support_messages_read"), "Support chat must
 assert.ok(supportChat.includes("db.channel("), "Support chat must subscribe to realtime message updates");
 assert.ok(supportChat.includes("MAX_FILE = 10 * 1024 * 1024"), "Support attachments must enforce the 10 MB client-side limit");
 assert.ok(vendor.includes('src="support-chat.js"') && vendor.includes('id="support-tab"'), "Partner dashboard must load and expose its support chat");
+assert.ok(vendor.includes('id="subscription-support-btn"') && vendor.includes('id="subscription-support-chat-root"'), "Shop owners must be able to contact support before activation");
 const supportMigration = read("supabase/migrations/20261129130000_private_shop_owner_founder_support_chat.sql");
 assert.ok(supportMigration.includes("public.is_founder_mfa()"), "Founder chat access must require the existing MFA helper");
 assert.ok(supportMigration.includes("s.profile_id = (select auth.uid())"), "Owner chat access must be scoped to the owning profile");
