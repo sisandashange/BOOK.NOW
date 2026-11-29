@@ -87,3 +87,6 @@ assert.ok(nav.includes('$("auth-heading").textContent=signup?"Create your accoun
 assert.ok(nav.includes('$("auth-password").autocomplete=signup?"new-password":"current-password"'), "Password autocomplete must match sign-in versus registration");
 assert.ok(account.includes('id="auth-forgot"') && account.includes('id="customer-password-reset-form"'), "Password reset entry and form must remain available");
 assert.ok(account.includes("You can also continue booking as a guest."), "Guest booking must remain available from registration");
+assert.ok(nav.includes('id="customer-drawer-badge"') && nav.includes('badge.hidden = !session'), "Only signed-in customer accounts must display the blue registered-account badge in the side menu");
+assert.ok(nav.includes('aria-label="Registered BOOK.NOW account"'), "The customer account badge must have an accessible label");
+assert.ok(css.includes(".customer-account-badge") , "The registered-account badge must have dedicated styling");
