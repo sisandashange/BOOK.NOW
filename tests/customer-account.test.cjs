@@ -4,6 +4,7 @@ const path = require("path");
 const assert = require("node:assert/strict");
 const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 const nav = read("customer-account.js");
+const css = read("customer-account.css");
 const account = read("account.html");
 const migration = read("supabase/migrations/20261124003016_optional_customer_accounts.sql");
 const favoritesMigration = read("supabase/migrations/20261124010959_customer_favorite_stores.sql");
