@@ -44,15 +44,39 @@
 
     .container { padding: 20px 16px; max-width: 920px; margin: 0 auto; }
 
-    .top-nav-cta { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:9px 14px; border-radius:12px; background:var(--primary); color:#fff; text-decoration:none; font-size:12px; font-weight:800; }
-    .top-nav-cta:hover { background:var(--accent); }
-    .hero { margin-bottom: 22px; padding:24px; border:1px solid #dbeafe; border-radius:24px; background:linear-gradient(135deg,#fff 0%,#f1f6ff 100%); box-shadow:var(--shadow-sm); }
+    .top-nav-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 11px;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .top-nav-cta:hover { background: var(--accent); }
+    @media (max-width: 420px) {
+      .top-nav-cta { padding: 8px 11px; font-size: 11.5px; }
+    }
+    .hero {
+      margin-bottom: 26px;
+      padding: 26px 24px;
+      border: 1px solid #dbeafe;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #fff 0%, #f1f6ff 100%);
+      box-shadow: var(--shadow-sm);
+    }
     .hero-badge { display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: var(--accent); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; margin-bottom: 10px; text-transform: uppercase; }
     .hero h1 { max-width:650px; font-size:clamp(29px,5vw,42px); font-weight:800; margin:0 0 9px; line-height:1.12; letter-spacing:-1.2px; color:var(--primary); }
     .hero p { max-width:620px; font-size:14px; color:var(--muted); margin:0 0 17px; line-height:1.65; }
-    .hero-points { display:flex; flex-wrap:wrap; gap:8px 14px; margin:0 0 18px; color:#334155; font-size:11px; font-weight:700; }
+    .hero-points { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0 0 18px; color:#334155; font-size:12.5px; font-weight:700; }
     .hero-points span { display:inline-flex; align-items:center; gap:5px; }
-    .hero-points i { color:var(--success); font-size:15px; }
+    .hero-points i { color:var(--success); font-size:16px; }
     .saved-shops-shortcut { display:inline-flex; align-items:center; gap:6px; margin:-8px 0 18px; color:var(--accent); font-size:12px; font-weight:800; text-decoration:none; }
     .saved-shops-shortcut:hover { text-decoration:underline; }
 
@@ -129,8 +153,8 @@
     .skeleton-button { width:100%; height:35px; margin-top:auto; }
     @keyframes skeleton-shimmer { to { transform:translateX(100%); } }
     @media (prefers-reduced-motion:reduce) { .skeleton::after { animation:none; } .store-card:hover { transform:none; } }
-    .how-it-works { margin:34px 0 8px; }
-    .how-it-works-heading { margin:0 0 5px; color:var(--primary); font-size:20px; font-weight:800; letter-spacing:-.5px; }
+    .how-it-works { margin: 40px 0 12px; }
+    .how-it-works-heading { margin: 0 0 6px; color: var(--primary); font-size: 21px; font-weight: 800; letter-spacing: -0.5px; }
     .how-it-works-intro { margin:0 0 16px; color:var(--muted); font-size:13px; line-height:1.5; }
     .steps-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
     .step-card { padding:17px; border:1px solid var(--border); border-radius:16px; background:#fff; }
@@ -567,11 +591,13 @@
         if (!savedOnly && allStores.length === 0) {
           showNoShopsState();
         } else {
-          showMessage(savedOnly && favoriteStoreIds.size === 0
+          const message = savedOnly && favoriteStoreIds.size === 0
             ? "You haven't saved any shops yet. Tap the heart on a shop to add it here."
             : savedOnly
               ? "Your saved shops are currently unavailable or no longer listed."
-              : "No shops match your search. Try a different word or category.");
+              : "No shops match your current filters. Try a different search, category, or turn off “Open now”.";
+
+          showMessage(message);
         }
         updateLoadMore(stores.length);
         return;
