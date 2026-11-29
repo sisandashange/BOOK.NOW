@@ -45,19 +45,12 @@
     if (!session?.user?.id) throw new Error("Sign in to your BOOK.NOW account to enable notifications.");
     const oneSignal = window.median?.onesignal;
     if (!oneSignal) return "browser";
-    if (typeof oneSignal.login === "function") await oneSignal.login(session.user.id);
-    if (typeof oneSignal.onesignalInfo !== "function") throw new Error("The BOOK.NOW app notification service is unavailable. Please update the app.");
-    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-    let info = await oneSignal.onesignalInfo();
-    if (info?.requiresUserPrivacyConsent) throw new Error("Please allow notification privacy consent in the app settings.");
-    if (!info?.subscription?.optedIn && typeof oneSignal.register === "function") await oneSignal.register();
-    for (let attempt = 0; attempt < 10; attempt++) {
-      if (info?.subscription?.id && info.subscription.optedIn) return "native";
-      await wait(500);
-      info = await oneSignal.onesignalInfo();
-      if (info?.requiresUserPrivacyConsent) throw new Error("Please allow notification privacy consent in the app settings.");
-    }
-    throw new Error("Notifications are not enabled on this device. Allow BOOK.NOW notifications in Android settings and try again.");
+    if (typeof oneSignal.login !== "function") throw new Error("The BOOK.NOW app notification service is unavailable. Please update the app.");
+    await oneSignal.login(session.user.id);
+    // Mirror the working Partner Portal flow; do not depend on onesignalInfo().
+    // Median's register() triggers the permission prompt when registration is not already enabled.
+    if (typeof oneSignal.register === "function") await oneSignal.register();
+    return "native";
   };
   let drawerOpen = false;
   let touchStart = null;
