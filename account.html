@@ -23,15 +23,23 @@
 <body data-customer-account="true">
 <header class="top-nav"><a class="brand" href="index.html">BOOK.NOW</a><a class="account-back" href="index.html">Find a shop</a></header>
 <main class="account-page">
-<section class="account-card" id="customer-auth-card">
-<h1>Your BOOK.NOW account</h1><p class="account-muted">Create an account to keep your bookings together, or sign in to see your booking history. An account is optional — you can always book as a guest.</p>
-<div class="account-tabs"><button class="account-tab active" type="button" data-auth-tab="signin">Sign in</button><button class="account-tab" type="button" data-auth-tab="signup">Create account</button></div>
-<form id="customer-auth-form">
-<div class="account-field" id="signup-name-wrap" hidden><label for="auth-full-name">Full name</label><input id="auth-full-name" autocomplete="name" maxlength="100" placeholder="Your full name"></div>
-<div class="account-field"><label for="auth-email">Email address</label><input id="auth-email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"></div>
-<div class="account-field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="At least 8 characters"></div>
-<button class="account-primary" id="auth-submit" data-auth-submit data-idle-text="Sign in" data-busy-text="Please wait…" type="submit">Sign in</button>
-<div class="account-actions"><button class="account-secondary" id="auth-forgot" type="button">Forgot password?</button></div>
+<section class="account-card customer-auth-card" id="customer-auth-card">
+<div class="auth-brand-mark" aria-hidden="true"><span>BOOK</span><b>.</b><span>NOW</span></div>
+<div class="auth-intro">
+<p class="auth-eyebrow">YOUR BOOKINGS. ONE PLACE.</p>
+<h1 id="auth-heading">Welcome back</h1>
+<p id="auth-description">Sign in to manage your bookings and keep everything organised.</p>
+</div>
+<div class="account-tabs auth-tabs" role="tablist" aria-label="Customer account access">
+<button class="account-tab active" type="button" role="tab" aria-selected="true" data-auth-tab="signin">Sign in</button>
+<button class="account-tab" type="button" role="tab" aria-selected="false" data-auth-tab="signup">Create account</button>
+</div>
+<form id="customer-auth-form" class="auth-form">
+<div class="account-field auth-name-field" id="signup-name-wrap" hidden><label for="auth-full-name">Full name</label><input id="auth-full-name" autocomplete="name" maxlength="100" placeholder="Enter your full name"></div>
+<div class="account-field"><label for="auth-email">Email address</label><input id="auth-email" type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"></div>
+<div class="account-field"><div class="auth-label-row"><label for="auth-password">Password</label><button class="auth-forgot-link" id="auth-forgot" type="button">Forgot password?</button></div><input id="auth-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Enter your password"></div>
+<button class="account-primary auth-submit" id="auth-submit" data-auth-submit data-idle-text="Sign in" data-busy-text="Please wait…" type="submit">Sign in <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+<p class="auth-terms" id="auth-terms">An account is optional — you can always book as a guest.</p>
 <p class="account-message" id="account-auth-message" role="status" aria-live="polite"></p>
 </form>
 <form id="customer-password-reset-form" hidden>

@@ -94,3 +94,31 @@ html.booknow-desktop-view body { width:100% !important; min-width:0 !important; 
 .profile-signout-row p{margin:0}
 .profile-signout-row .account-secondary{flex:0 0 auto}
 @media(max-width:380px){.account-profile-card{padding:17px}.profile-avatar{width:54px;height:54px;flex-basis:54px;border-radius:15px}.profile-heading-copy h1{font-size:19px}}
+
+
+/* Customer authentication refresh — dedicated, polished sign-in and registration screens. */
+.account-page{max-width:480px;padding:34px 18px 64px}
+.customer-auth-card{padding:28px 26px 24px;border:1px solid #e5eaf1;border-radius:22px;box-shadow:0 16px 45px rgba(15,23,42,.075)}
+.auth-brand-mark{display:inline-flex;align-items:center;gap:0;padding:9px 12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#0f172a;font-size:15px;font-weight:800;letter-spacing:-.6px}
+.auth-brand-mark b{color:#2563eb}
+.auth-intro{margin:27px 0 22px}
+.auth-eyebrow{margin:0 0 8px;color:#2563eb;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.auth-intro h1{margin:0 0 8px;color:#0f172a;font-size:27px;line-height:1.2;letter-spacing:-1px}
+.auth-intro>p:last-child{max-width:340px;margin:0;color:#64748b;font-size:13px;line-height:1.65}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 23px;padding:4px;border:1px solid #e2e8f0;border-radius:12px;background:#f1f5f9}
+.auth-tabs .account-tab{min-height:42px;border:0;border-radius:9px;background:transparent;color:#64748b;font-size:12px;font-weight:800}
+.auth-tabs .account-tab.active{background:#fff;color:#0f172a;box-shadow:0 1px 5px rgba(15,23,42,.12)}
+.auth-form .account-field{gap:8px;margin-bottom:17px}
+.auth-form .account-field label{color:#334155;font-size:12px;font-weight:800}
+.auth-form .account-field input{min-height:49px;padding:13px 14px;border:1px solid #d7dee8;border-radius:11px;background:#fff;font-size:14px;transition:border-color .15s,box-shadow .15s}
+.auth-form .account-field input:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.auth-label-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.auth-forgot-link{padding:0;border:0;background:none;color:#2563eb;font-size:11px;font-weight:800;cursor:pointer}
+.auth-submit{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;margin-top:7px;border:1px solid #0f172a;border-radius:11px;background:#0f172a;color:#fff;font-size:13px;font-weight:800;box-shadow:0 5px 12px rgba(15,23,42,.13)}
+.auth-submit:hover{background:#1e293b}
+.auth-submit i{font-size:17px}
+.auth-terms{margin:14px 0 0;color:#94a3b8;font-size:10px;line-height:1.6;text-align:center}
+.auth-form .account-message{margin-top:13px;text-align:center}
+#signup-name-wrap[hidden],#auth-forgot[hidden]{display:none!important}
+@media(max-width:420px){.account-page{padding:22px 14px 48px}.customer-auth-card{padding:23px 19px 20px;border-radius:18px}.auth-intro{margin-top:23px}.auth-intro h1{font-size:24px}}
+@media(min-width:700px){.account-page{padding-top:54px}}

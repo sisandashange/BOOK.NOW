@@ -80,3 +80,10 @@ assert.ok(nav.includes('$("profile-avatar").textContent=nameInitials(profileName
 assert.ok(nav.includes('$("profile-display-name").textContent=full_name'), "Saved profile name must refresh the visible identity header");
 assert.ok(account.includes("Your email address is used to sign in and cannot be changed here."), "Profile must explain why the sign-in email is read-only");
 assert.ok(account.includes('id="customer-signout"') && account.includes("End your BOOK.NOW session on this device."), "Profile must retain an explicit sign-out action");
+
+assert.ok(account.includes('class="customer-auth-card"') && account.includes('id="auth-heading"'), "Customer authentication must use the redesigned dedicated auth card");
+assert.ok(account.includes('id="auth-description"') && account.includes('class="auth-tabs"'), "Sign-in and registration must have clear distinct screen headings and tabs");
+assert.ok(nav.includes('$("auth-heading").textContent=signup?"Create your account":"Welcome back"'), "Switching auth tabs must update the heading");
+assert.ok(nav.includes('$("auth-password").autocomplete=signup?"new-password":"current-password"'), "Password autocomplete must match sign-in versus registration");
+assert.ok(account.includes('id="auth-forgot"') && account.includes('id="customer-password-reset-form"'), "Password reset entry and form must remain available");
+assert.ok(account.includes("You can also continue booking as a guest."), "Guest booking must remain available from registration");
