@@ -15,6 +15,7 @@
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="qr.js"></script>
 <script src="booking-utils.js"></script>
+<script src="support-chat.js"></script>
 
 <style>
 :root{--primary:#0f172a;--accent:#2563eb;--bg:#f8fafc;--surface:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--success:#16a34a;--success-bg:#f0fdf4;--warning-bg:#fffbeb;--warning:#d97706;--danger:#dc2626;--danger-bg:#fef2f2;--radius:16px}
@@ -258,6 +259,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       <button class="tab-item" id="tab-moneystore-btn">Money Store</button>
       <button class="tab-item" id="tab-share-btn">Share &amp; QR</button>
       <button class="tab-item" id="tab-stats-btn">Stats</button>
+      <button class="tab-item" id="tab-support-btn">Support</button>
     </div>
 
     <section id="calendar-tab" style="display:none">
@@ -484,6 +486,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       <div class="finance-card"><div class="finance-label">Confirmed for you</div><div class="finance-value" id="staff-count-confirmed">0</div></div>
     </div>
     <div id="staff-bookings-list" class="card-list"><div class="empty-box">Loading your bookings…</div></div>
+    <section id="support-tab" style="display:none">
+      <div class="section-head"><div><h3><i class="ph ph-chat-circle-dots"></i> BOOK.NOW Support</h3><div class="small-tip">Private chat with the BOOK.NOW founder. You can send text, photos, documents and voice notes.</div></div></div>
+      <div id="support-chat-root"></div>
+    </section>
   </main>
 </div>
 
@@ -525,12 +531,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
   const SUPABASE_URL = "https://pvplhsiafklaoqrpdhpd.supabase.co";
   const SUPABASE_KEY = "sb_publishable_VKlDPkR9JvJr6E4bcz1HSg_OG5_xy5r";
-  const TABS = ["orders", "calendar", "staff", "services", "profile", "bank", "settlement", "moneystore", "share", "stats"];
+  const TABS = ["orders", "calendar", "staff", "services", "profile", "bank", "settlement", "moneystore", "share", "stats", "support"];
   const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
   const MAX_FILE = 5 * 1024 * 1024;
 
   let db = null, activeVendor = null, currentStaffMember = null, isSignUpMode = false, booted = false;
-  let selectedFiles = [], scanner = null;
+  let selectedFiles = [], scanner = null, supportChat = null;
 
   const $ = id => document.getElementById(id);
   const { saNow, currentBusinessDate, appointmentInstant, fmtAppt: formatAppointment, toMin } = window.BookingUtils;
@@ -1331,6 +1337,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     $("tab-moneystore-btn").addEventListener("click", () => { showTab("moneystore"); loadWallet(); });
     $("tab-share-btn").addEventListener("click", () => { showTab("share"); renderSharePanel(); });
     $("tab-stats-btn").addEventListener("click", async () => { showTab("stats"); await loadOrders(); renderStats(); });
+    $("tab-support-btn").addEventListener("click", () => {
+      if (!activeVendor) return alert("Please select a shop first.");
+      showTab("support");
+      if (supportChat) supportChat.destroy();
+      supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("support-chat-root") });
+    });
     $("stats-refresh-btn").addEventListener("click", async () => { await loadOrders(); renderStats(); });
     $("stats-csv-btn").addEventListener("click", downloadBookingsCsv);
     $("share-copy-btn").addEventListener("click", copyShopLink);
@@ -1449,9 +1461,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
           bookingChangeCursor = null;
           bookingChangeSeen.clear();
         }
+        if (supportChat) { supportChat.destroy(); supportChat = null; }
         activeVendor = data;
         updateHeader();
         await checkSubscriptionAndRender();
+        if ($("support-tab").style.display !== "none") {
+          showTab("support");
+          supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("support-chat-root") });
+        }
       } catch (err) {
         alert("Could not switch business: " + err.message);
       }
@@ -1475,6 +1492,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   }
 
   function showSignedOut() {
+    if (supportChat) { supportChat.destroy(); supportChat = null; }
     activeVendor = null;
     currentStaffMember = null;
     knownBookingIds = null; knownFor = null; knownBookingStates = new Map(); ownChanges.clear();
