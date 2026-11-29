@@ -84,6 +84,7 @@
     .menu-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
     @media (max-width:520px) { .menu-grid { grid-template-columns:1fr; } }
     .menu-card { background:var(--surface); border-radius:16px; border:1px solid var(--border); overflow:hidden; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; min-width:0; position:relative; }
+    .menu-card[hidden] { display:none !important; }
     .menu-img-wrapper { position:relative; width:100%; aspect-ratio:4/3; background:#f1f5f9; cursor:pointer; overflow:hidden; }
     .menu-cover-img { width:100%; height:100%; object-fit:cover; transition:transform .3s; }
     .menu-card:hover .menu-cover-img { transform:scale(1.04); }
