@@ -81,8 +81,8 @@ Deno.serve(async (req) => {
     // Work out who to tell and what to say
     let table = "push_subscriptions";          // shops and founder phones
     let ownerColumn = "user_id";
-    let ownerId: string | null = null;
-  let customerExternalId: string | null = null;
+      let ownerId: string | null = null;
+    let customerExternalId: string | null = null;
     let title = "BOOK.NOW";
     let text = "";
     let url = "vendor.html";
