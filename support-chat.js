@@ -65,6 +65,8 @@
     return String(name || "attachment").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 100) || "attachment";
   }
 
+  function normalizedMime(value) { return String(value || "").toLowerCase().split(";")[0].trim(); }
+
   function messageKind(file) {
     if (!file) return "text";
     if (file.type && file.type.indexOf("image/") === 0) return "photo";
@@ -176,7 +178,13 @@
         messagesEl.appendChild(bubble);
       }
       messagesEl.scrollTop = messagesEl.scrollHeight;
+      if (typeof opts.onUnread === "function") {
+        const column = role === "owner" ? "owner_unread_count" : "founder_unread_count";
+        const { data: meta } = await db.from("support_conversations").select(column).eq("id", conversationId).maybeSingle();
+        opts.onUnread(meta ? Number(meta[column] || 0) : 0);
+      }
       await db.rpc("mark_support_messages_read", { p_conversation_id: conversationId });
+      if (typeof opts.onUnread === "function") opts.onUnread(0);
     }
 
     async function load() {
@@ -198,7 +206,7 @@
       const file = selectedFile;
       if (!body && !file) return status("Write a message or attach a file first.", true);
       if (file) {
-        if (!ALLOWED.has(file.type)) return status("That file type is not supported. Choose a photo, document or audio file.", true);
+        if (!ALLOWED.has(normalizedMime(file.type))) return status("That file type is not supported. Choose a photo, document or audio file.", true);
         if (file.size > MAX_FILE) return status("Files must be 10 MB or smaller.", true);
       }
       sending = true;
@@ -210,13 +218,13 @@
         let attachment = {};
         if (file) {
           const path = conversationId + "/" + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2)) + "_" + safeName(file.name);
-          const { error: uploadError } = await db.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+          const { error: uploadError } = await db.storage.from(BUCKET).upload(path, file, { contentType: normalizedMime(file.type), upsert: false });
           if (uploadError) throw uploadError;
           uploadedPath = path;
           attachment = {
             attachment_path: path,
             attachment_name: safeName(file.name),
-            attachment_mime: file.type,
+            attachment_mime: normalizedMime(file.type),
             attachment_size: file.size
           };
         }
@@ -347,6 +355,7 @@
         return;
       }
       list.replaceChildren();
+      if (typeof options.onUnread === "function") options.onUnread((data || []).reduce((sum, item) => sum + Number(item.founder_unread_count || 0), 0));
       if (!data || !data.length) {
         list.appendChild(node("div","bn-chat-muted","No shop owners have started a conversation yet."));
         return;
