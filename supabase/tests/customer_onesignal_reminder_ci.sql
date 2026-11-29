@@ -83,7 +83,7 @@ BEGIN
     (v_guest_id,NULL,'30000000-0000-0000-0000-000000000001','confirmed',v_booking_date,v_booking_time);
 
   -- Old guest subscriptions must not make a guest eligible for notifications.
-  INSERT INTO public.customer_onesignal_subscriptions(booking_id) VALUES (v_guest_id);
+  INSERT INTO public.customer_onesignal_subscriptions(booking_id,subscription_id) VALUES (v_guest_id,'10000000-0000-4000-8000-000000000009');
   INSERT INTO public.customer_push_subscriptions(booking_id) VALUES (v_guest_id);
 
   v_queued := public.send_booking_reminders();
