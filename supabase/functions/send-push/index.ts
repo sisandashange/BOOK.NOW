@@ -198,7 +198,6 @@ Deno.serve(async (req) => {
             include_aliases: { external_id: [ownerId] },
             headings: { en: title },
             contents: { en: text },
-            url: new URL(url, "https://getbooknow.co.za/").toString(),
             data: {
               kind,
               store_id: body.store_id ?? null,
@@ -237,7 +236,6 @@ Deno.serve(async (req) => {
             include_aliases: { external_id: [customerExternalId] },
             headings: { en: title },
             contents: { en: text },
-            url: new URL(url, "https://getbooknow.co.za/").toString(),
             data: {
               kind,
               booking_id: body.booking_id ?? null,
