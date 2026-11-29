@@ -258,7 +258,8 @@ footer a{color:var(--muted);font-weight:600}
 
     const needsEft = String(bk.payment_method || "").toUpperCase() === "EFT" && !paid && (status === "pending" || status === "confirmed");
     $("pay-box").classList.toggle("hidden", !needsEft);
-    $("alerts-box").classList.toggle("hidden", !(status === "pending" || status === "confirmed"));
+    $("alerts-box").classList.add("hidden");
+    refreshManageAlertsVisibility();
     $("bank-card").classList.add("hidden");
     $("review-card").classList.toggle("hidden", !bk.can_review);
     const done = $("review-done");
@@ -288,6 +289,26 @@ footer a{color:var(--muted);font-weight:600}
     wa.classList.toggle("hidden", !num);
     $("result").classList.remove("hidden");
   }
+
+  let alertsAccessCheck = 0;
+  async function refreshManageAlertsVisibility() {
+    const check = ++alertsAccessCheck;
+    const active = bk && ["pending", "confirmed"].includes(String(bk.status || "").toLowerCase());
+    if (!active || !bk.booking_id || typeof window.BOOKNOW_IS_CUSTOMER_BOOKING !== "function") {
+      $("alerts-box").classList.add("hidden");
+      return;
+    }
+    try {
+      const isOwned = await window.BOOKNOW_IS_CUSTOMER_BOOKING(bk.booking_id);
+      if (check !== alertsAccessCheck || !bk) return;
+      $("alerts-box").classList.toggle("hidden", !isOwned);
+    } catch (error) {
+      console.warn("Customer notification access could not be checked:", error);
+      if (check === alertsAccessCheck) $("alerts-box").classList.add("hidden");
+    }
+  }
+
+  window.addEventListener("booknow:customer-ready", () => refreshManageAlertsVisibility());
 
   async function findBooking(quiet) {
     const { data, error } = await db.rpc("find_my_booking", { p_ref: lookup.ref, p_phone: lookup.phone });
@@ -575,20 +596,16 @@ footer a{color:var(--muted);font-weight:600}
     const btn = $("alerts-btn"), note = $("alerts-note");
     btn.disabled = true;
     try {
-      // Median APK: use the anonymous device's native OneSignal subscription.
-      if (window.median?.onesignal?.onesignalInfo) {
-        const subscriptionId = await getMedianCustomerSubscriptionId();
-        const { data, error } = await db.rpc("save_my_booking_onesignal", {
-          p_ref: lookup.ref, p_phone: lookup.phone, p_subscription_id: subscriptionId,
-          p_user_agent: navigator.userAgent
-        });
-        if (error || !data || data.success === false) throw new Error((data && data.message) || "save failed");
-        btn.textContent = "Alerts are on";
-        note.textContent = "You'll get a notification when the shop confirms, and a reminder 2 hours before.";
+      const isOwned = await window.BOOKNOW_IS_CUSTOMER_BOOKING?.(bk.booking_id);
+      if (!isOwned) throw new Error("Sign in to the BOOK.NOW account linked to this booking to enable notifications.");
+      const channel = await window.BOOKNOW_ENABLE_CUSTOMER_PUSH?.();
+      if (channel === "native") {
+        btn.textContent = "Notifications are on";
+        note.textContent = "Notifications are linked to your BOOK.NOW account on this device.";
         return;
       }
 
-      // Chrome/browser fallback: keep the existing Web Push flow unchanged.
+      // Signed-in customers can also use browser Web Push where supported.
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
         note.textContent = "This browser can't receive alerts. Please use Chrome or enable notifications in the BOOK.NOW app.";
         btn.disabled = false;
