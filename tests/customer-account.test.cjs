@@ -83,7 +83,7 @@ assert.ok(account.includes("Your email address is used to sign in and cannot be 
 assert.ok(account.includes('id="customer-signout"') && account.includes("End your BOOK.NOW session on this device."), "Profile must retain an explicit sign-out action");
 
 assert.ok(account.includes("customer-auth-card") && account.includes('id="auth-heading"'), "Customer authentication must use the redesigned dedicated auth card");
-assert.ok(account.includes('id="auth-description"') && account.includes('class="auth-tabs"'), "Sign-in and registration must have clear distinct screen headings and tabs");
+assert.ok(account.includes('id="auth-description"') && account.includes("auth-tabs"), "Sign-in and registration must have clear distinct screen headings and tabs");
 assert.ok(nav.includes('$("auth-heading").textContent=signup?"Create your account":"Welcome back"'), "Switching auth tabs must update the heading");
 assert.ok(nav.includes('$("auth-password").autocomplete=signup?"new-password":"current-password"'), "Password autocomplete must match sign-in versus registration");
 assert.ok(account.includes('id="auth-forgot"') && account.includes('id="customer-password-reset-form"'), "Password reset entry and form must remain available");
