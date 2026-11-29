@@ -47,16 +47,37 @@
 <a href="#link-booking" data-account-nav="link-booking">Link guest booking</a>
 </nav>
 <p class="account-section-message" id="account-section-message" aria-live="polite"></p>
-<section class="account-card" id="profile" data-account-section="profile" hidden>
-<h1>My profile</h1><p class="account-muted">Keep your contact details up to date. Your email is used to sign in.</p>
+<section class="account-card account-profile-card" id="profile" data-account-section="profile" hidden>
+<div class="profile-heading">
+  <div class="profile-avatar" id="profile-avatar" aria-hidden="true">B</div>
+  <div class="profile-heading-copy">
+    <p class="profile-eyebrow">CUSTOMER ACCOUNT</p>
+    <h1>My profile</h1>
+    <p class="account-muted">Manage the contact details connected to your bookings.</p>
+  </div>
+</div>
+<div class="profile-identity">
+  <strong id="profile-display-name">Your name</strong>
+  <span id="profile-display-email">Your sign-in email</span>
+  <span class="profile-account-status"><i class="ph ph-shield-check" aria-hidden="true"></i> Account protected by sign-in</span>
+</div>
+<div class="profile-divider"></div>
+<div class="profile-form-heading">
+  <h2>Personal information</h2>
+  <p>Keep these details accurate so shops can contact you about your bookings.</p>
+</div>
 <form id="customer-profile-form">
 <div class="account-field"><label for="profile-name">Full name</label><input id="profile-name" autocomplete="name" maxlength="100" required></div>
-<div class="account-field"><label for="profile-phone">Phone number (optional)</label><input id="profile-phone" type="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 071 234 5678"></div>
-<div class="account-field"><label for="profile-email">Email address</label><input id="profile-email" type="email" readonly></div>
-<button class="account-primary" data-auth-submit data-idle-text="Save profile" data-busy-text="Saving…" type="submit">Save profile</button>
-<p class="account-message" id="profile-message" role="status"></p>
+<div class="account-field"><label for="profile-phone">Phone number <span class="profile-optional">OPTIONAL</span></label><input id="profile-phone" type="tel" autocomplete="tel" maxlength="20" placeholder="e.g. 071 234 5678"></div>
+<div class="account-field"><label for="profile-email">Email address <span class="profile-readonly">SIGN-IN EMAIL</span></label><input id="profile-email" type="email" readonly aria-describedby="profile-email-note"><small class="profile-field-note" id="profile-email-note">Your email address is used to sign in and cannot be changed here.</small></div>
+<button class="account-primary profile-save" data-auth-submit data-idle-text="Save changes" data-busy-text="Saving…" type="submit"><i class="ph ph-floppy-disk" aria-hidden="true"></i> Save changes</button>
+<p class="account-message" id="profile-message" role="status" aria-live="polite"></p>
 </form>
-<div class="account-actions"><button class="account-secondary" id="customer-signout" type="button">Sign out</button></div>
+<div class="profile-divider"></div>
+<div class="profile-signout-row">
+  <div><strong>Sign out</strong><p>End your BOOK.NOW session on this device.</p></div>
+  <button class="account-secondary" id="customer-signout" type="button">Sign out</button>
+</div>
 </section>
 <section class="account-card" id="bookings" data-account-section="bookings" hidden>
 <h2>My bookings & history</h2><p class="account-muted">Bookings made while signed in appear here automatically. You can also link an earlier guest booking.</p>
