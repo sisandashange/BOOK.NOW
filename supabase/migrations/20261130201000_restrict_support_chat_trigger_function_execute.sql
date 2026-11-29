@@ -1,0 +1,2 @@
+revoke all on function public.update_support_preview_after_global_delete() from public, anon, authenticated;
+revoke all on function public.guard_support_message_global_delete() from public, anon, authenticated;
