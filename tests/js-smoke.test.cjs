@@ -129,9 +129,22 @@ assert.ok(!supportChat.includes("data-inbox-refresh"), "Founder inbox does not u
 assert.ok(!supportChat.includes("pointerdown") && !supportChat.includes("uploadWithProgress"), "Replacement intentionally uses tap-to-record and direct uploads rather than hold-to-record and upload-progress UI");
 assert.ok(supportChat.includes("owner_unread_count") && supportChat.includes("support-owner-unread"), "Partner Support tab receives the owner's total unread count");
 assert.ok(supportChat.includes("db.channel("), "Support chat must subscribe to realtime message updates");
+assert.ok(supportChat.includes("reply_to_message_id") && supportChat.includes("setReply") && supportChat.includes("touchstart"),
+  "Support chat must support swipe-right replies with persisted reply references");
+assert.ok(supportChat.includes("support_message_reactions") && supportChat.includes("toggleReaction") && supportChat.includes("REACTIONS"),
+  "Support chat must support persistent emoji reactions");
+assert.ok(supportChat.includes("bn-reply-quote") && supportChat.includes("bn-replying"),
+  "Support chat must show quoted messages and a reply composer preview");
+
 assert.ok(supportChat.includes("createSignedUrl"), "Private attachments must be opened through short-lived signed URLs");
 assert.ok(supportChat.includes("mark_support_messages_read"), "Support chat must acknowledge read messages through the protected RPC");
-assert.ok(vendor.includes('src="support-chat.js?v=2"') && vendor.includes('id="support-tab"'), "Partner dashboard must load the replacement support chat and expose its support tab");
+assert.ok(vendor.includes('src="support-chat.js?v=3"') && vendor.includes('id="support-tab"'), "Partner dashboard must load the replacement support chat and expose its support tab");
+
+const supportRepliesMigration = read("supabase/migrations/20261130120000_support_chat_replies_and_reactions.sql");
+assert.ok(supportRepliesMigration.includes("reply_to_message_id") && supportRepliesMigration.includes("validate_support_message_reply"),
+  "Support replies must be constrained to their original conversation");
+assert.ok(supportRepliesMigration.includes("support_message_reactions") && supportRepliesMigration.includes("public.is_founder_mfa()"),
+  "Support reactions must use a private table with owner/founder participant policies");
 
 const supportMigration = read("supabase/migrations/20261129205243_private_shop_owner_founder_support_chat.sql");
 assert.ok(supportMigration.includes("public.is_founder_mfa()"), "Founder chat access must require the existing MFA helper");
