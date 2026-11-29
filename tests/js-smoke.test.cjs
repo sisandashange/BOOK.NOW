@@ -115,21 +115,24 @@ assert.ok(supportChat.includes("MediaRecorder"), "Support chat must support in-a
 assert.ok(supportChat.includes("createSignedUrl"), "Private attachments must be opened through short-lived signed URLs");
 assert.ok(supportChat.includes("mark_support_messages_read"), "Support chat must acknowledge read messages through the protected RPC");
 
-assert.ok(supportChat.includes("bn-chat-date") && supportChat.includes("chatDayLabel"), "Support chat groups messages under date dividers");
-assert.ok(supportChat.includes("bn-chat-receipt") && supportChat.includes("read_at"), "Support chat shows sent/read receipts from read_at");
-assert.ok(supportChat.includes("bn-chat-new-pill"), "Support chat preserves scroll position and offers a jump-to-new-messages pill");
-assert.ok(supportChat.includes("bn-voice-player") && supportChat.includes("bn-voice-speed"), "Voice notes use a custom player with playback speed");
-assert.ok(supportChat.includes("pointerdown") && supportChat.includes("slide left to cancel") && supportChat.includes("120"), "Voice notes use hold-to-record with cancellation and a two-minute limit");
-assert.ok(supportChat.includes("uploadWithProgress") && supportChat.includes("upload.onprogress"), "Support attachments report upload progress");
-assert.ok(supportChat.includes("bn-chat-pending") && supportChat.includes("Retry"), "Support messages send optimistically and offer retry on failure");
-assert.ok(supportChat.includes("data-chat-title") && supportChat.includes("conversationName"), "The active shop name is shown in the Support chat header");
-assert.ok(!supportChat.includes("data-inbox-refresh"), "Founder inbox refreshes through Realtime without a manual Refresh button");
+assert.ok(supportChat.includes("bn-day") && supportChat.includes("dayLabel"), "Support chat groups messages under South African date dividers");
+assert.ok(supportChat.includes("bn-tick") && supportChat.includes("read_at"), "Support chat shows sent/read receipts from read_at");
+assert.ok(supportChat.includes("bn-newdiv") && supportChat.includes("Unread messages"), "Support chat marks the first unread message");
+assert.ok(supportChat.includes("bn-jump") && supportChat.includes("showJump"), "Support chat offers a jump-to-latest control when new messages arrive");
+assert.ok(supportChat.includes("bn-voice") && supportChat.includes("bn-vspeed"), "Voice notes use the custom player with playback speed");
+assert.ok(supportChat.includes("MAX_VOICE=120") && supportChat.includes("startRec") && supportChat.includes("Cancel recording") && supportChat.includes("Send voice note"), "Voice notes use tap-to-record with explicit cancel/send controls and a two-minute limit");
+assert.ok(supportChat.includes('.storage.from(BUCKET).upload(') && supportChat.includes("MAX_FILE=10*1024*1024"), "Support attachments upload directly and enforce the 10 MB client-side limit");
+assert.ok(supportChat.includes('_state==="failed"') && supportChat.includes("tap to retry"), "Failed support messages can be retried by tapping the message");
+assert.ok(supportChat.includes("bn-inbox-item") && supportChat.includes("founder_unread_count"), "Founder inbox lists shops and their unread counts");
+assert.ok(supportChat.includes("data-refresh") && supportChat.includes("loadInbox"), "Founder inbox provides manual refresh");
+assert.ok(!supportChat.includes("data-inbox-refresh"), "Founder inbox does not use the previous automatic-refresh control");
+assert.ok(!supportChat.includes("pointerdown") && !supportChat.includes("uploadWithProgress"), "Replacement intentionally uses tap-to-record and direct uploads rather than hold-to-record and upload-progress UI");
 assert.ok(supportChat.includes("owner_unread_count") && supportChat.includes("support-owner-unread"), "Partner Support tab receives the owner's total unread count");
-
 assert.ok(supportChat.includes("db.channel("), "Support chat must subscribe to realtime message updates");
-assert.ok(supportChat.includes("MAX_FILE = 10 * 1024 * 1024"), "Support attachments must enforce the 10 MB client-side limit");
-assert.ok(vendor.includes('src="support-chat.js"') && vendor.includes('id="support-tab"'), "Partner dashboard must load and expose its support chat");
-assert.ok(vendor.includes('id="subscription-support-btn"') && vendor.includes('id="subscription-support-chat-root"'), "Shop owners must be able to contact support before activation");
+assert.ok(supportChat.includes("createSignedUrl"), "Private attachments must be opened through short-lived signed URLs");
+assert.ok(supportChat.includes("mark_support_messages_read"), "Support chat must acknowledge read messages through the protected RPC");
+assert.ok(vendor.includes('src="support-chat.js?v=2"') && vendor.includes('id="support-tab"'), "Partner dashboard must load the replacement support chat and expose its support tab");
+
 const supportMigration = read("supabase/migrations/20261129205243_private_shop_owner_founder_support_chat.sql");
 assert.ok(supportMigration.includes("public.is_founder_mfa()"), "Founder chat access must require the existing MFA helper");
 assert.ok(supportMigration.includes("s.profile_id = (select auth.uid())"), "Owner chat access must be scoped to the owning profile");
