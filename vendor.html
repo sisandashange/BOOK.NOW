@@ -541,7 +541,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   const MAX_FILE = 5 * 1024 * 1024;
 
   let db = null, activeVendor = null, currentStaffMember = null, isSignUpMode = false, booted = false;
-  let selectedFiles = [], scanner = null, supportChat = null, supportChatMode = null;
+  let selectedFiles = [], scanner = null, supportChat = null, supportChatMode = null, supportUnreadWatch = null;
 
   const $ = id => document.getElementById(id);
   const { saNow, currentBusinessDate, appointmentInstant, fmtAppt: formatAppointment, toMin } = window.BookingUtils;
@@ -1470,6 +1470,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         if (supportChat) { supportChat.destroy(); supportChat = null; }
         supportChatMode = null;
         activeVendor = data;
+        watchActiveShopSupportUnread();
         updateHeader();
         await checkSubscriptionAndRender();
         if ($("support-tab").style.display !== "none" && mainDashboardVisible()) {
@@ -1514,9 +1515,22 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     showSignedOut();
   }
 
+  function watchActiveShopSupportUnread() {
+    if (supportUnreadWatch) { supportUnreadWatch.destroy(); supportUnreadWatch = null; }
+    if (!db || !activeVendor || !window.BookNowSupportChat || !window.BookNowSupportChat.watchOwnerUnread) return;
+    supportUnreadWatch = window.BookNowSupportChat.watchOwnerUnread({
+      db, storeId: activeVendor.id,
+      onUnread: count => {
+        const button = $("tab-support-btn");
+        if (button) button.textContent = count ? "Support (" + count + ")" : "Support";
+      }
+    });
+  }
+
   function mainDashboardVisible() { return document.querySelector("main.container").style.display !== "none"; }
 
   function showSignedOut() {
+    if (supportUnreadWatch) { supportUnreadWatch.destroy(); supportUnreadWatch = null; }
     if (supportChat) { supportChat.destroy(); supportChat = null; }
     supportChatMode = null;
     $("subscription-support-panel").style.display = "none";
@@ -2077,6 +2091,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
       vendors.forEach(v => select.appendChild(h("option", { value: String(v.id), text: v.store_name || "Unnamed Business" })));
       activeVendor = vendors.find(v => String(v.id) === String(preferredId)) || vendors[0];
+      watchActiveShopSupportUnread();
       select.value = String(activeVendor.id);
       updateHeader();
 
