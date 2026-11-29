@@ -75,6 +75,12 @@
       letter-spacing: -0.3px;
     }
 
+    .store-search-wrap { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:0 13px; min-height:46px; margin:-2px 0 14px; box-shadow:var(--shadow-sm); }
+    .store-search-wrap:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px rgba(37,99,235,.10); }
+    .store-search-wrap > i { color:var(--muted); font-size:18px; flex-shrink:0; }
+    .store-search-wrap input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--text); font-size:13px; padding:12px 0; }
+    .store-search-wrap input::placeholder { color:#94a3b8; }
+    .store-search-empty { grid-column:1 / -1; padding:24px 16px; text-align:center; color:var(--muted); background:#fff; border:1px dashed var(--border); border-radius:14px; font-size:13px; }
     .menu-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
     @media (max-width:520px) { .menu-grid { grid-template-columns:1fr; } }
     .menu-card { background:var(--surface); border-radius:16px; border:1px solid var(--border); overflow:hidden; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; min-width:0; position:relative; }
@@ -195,6 +201,10 @@
 
     <div id="services-section-container">
       <div class="section-title"><i class="ph ph-squares-four" style="color:var(--accent);"></i> Services & Menu</div>
+      <div class="store-search-wrap" id="store-search-wrap">
+        <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+        <input id="store-item-search" type="search" placeholder="Search services or menu items by name" aria-label="Search services or menu items by name" autocomplete="off">
+      </div>
       <div id="services-menu-box" class="menu-grid">
         <div class="empty-box" style="padding:28px 16px;">
           <div style="font-size:22px;margin-bottom:8px;color:var(--accent);"><i class="ph ph-spinner-gap"></i></div>
@@ -896,6 +906,7 @@
 
           const card = document.createElement("div");
           card.className = "menu-card";
+          card.dataset.itemName = String(s.title || "").toLocaleLowerCase();
 
           if (onSale) {
             const tag = document.createElement("div");
@@ -997,6 +1008,30 @@
         });
 
         menuBox.replaceChildren(...cards);
+        const searchInput = $("store-item-search");
+        const applyItemSearch = () => {
+          const query = String(searchInput && searchInput.value || "").trim().toLocaleLowerCase();
+          let visibleCount = 0;
+          cards.forEach(card => {
+            const matches = !query || card.dataset.itemName.includes(query);
+            card.hidden = !matches;
+            if (matches) visibleCount++;
+          });
+          let empty = menuBox.querySelector(".store-search-empty");
+          if (query && visibleCount === 0) {
+            if (!empty) {
+              empty = document.createElement("div");
+              empty.className = "store-search-empty";
+              empty.textContent = "No services or menu items match that name. Try another search.";
+              menuBox.appendChild(empty);
+            }
+          } else if (empty) empty.remove();
+        };
+        if (searchInput && !searchInput.dataset.searchBound) {
+          searchInput.addEventListener("input", applyItemSearch);
+          searchInput.dataset.searchBound = "true";
+        }
+        applyItemSearch();
         $("shisa-cart-box").style.display = cat === "SHISANYAMA" ? "block" : "none";
         if (cat !== "SHISANYAMA") shisaCart.clear();
         renderShisaCart();
