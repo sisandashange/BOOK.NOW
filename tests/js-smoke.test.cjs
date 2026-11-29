@@ -122,6 +122,7 @@ assert.ok(supportChat.includes("bn-voice-player") && supportChat.includes("bn-vo
 assert.ok(supportChat.includes("pointerdown") && supportChat.includes("slide left to cancel") && supportChat.includes("120"), "Voice notes use hold-to-record with cancellation and a two-minute limit");
 assert.ok(supportChat.includes("uploadWithProgress") && supportChat.includes("upload.onprogress"), "Support attachments report upload progress");
 assert.ok(supportChat.includes("bn-chat-pending") && supportChat.includes("Retry"), "Support messages send optimistically and offer retry on failure");
+assert.ok(supportChat.includes("data-chat-title") && supportChat.includes("conversationName"), "The active shop name is shown in the Support chat header");
 assert.ok(!supportChat.includes("data-inbox-refresh"), "Founder inbox refreshes through Realtime without a manual Refresh button");
 assert.ok(supportChat.includes("owner_unread_count") && supportChat.includes("support-owner-unread"), "Partner Support tab receives the owner's total unread count");
 

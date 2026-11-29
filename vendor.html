@@ -1347,7 +1347,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       showTab("support");
       if (supportChat) supportChat.destroy();
       supportChatMode = "dashboard";
-      supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("support-chat-root"), onUnread: count => { $("tab-support-btn").textContent = count ? "Support (" + count + ")" : "Support"; } });
+      supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, conversationName: activeVendor.store_name, root: $("support-chat-root"), onUnread: count => { $("tab-support-btn").textContent = count ? "Support (" + count + ")" : "Support"; } });
     });
     $("stats-refresh-btn").addEventListener("click", async () => { await loadOrders(); renderStats(); });
     $("stats-csv-btn").addEventListener("click", downloadBookingsCsv);
