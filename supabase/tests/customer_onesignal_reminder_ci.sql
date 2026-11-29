@@ -3,6 +3,8 @@
 CREATE SCHEMA net;
 CREATE SCHEMA extensions;
 CREATE SCHEMA private;
+CREATE ROLE anon;
+CREATE ROLE authenticated;
 CREATE TABLE net._http_response (
   id bigint PRIMARY KEY,
   status_code integer NOT NULL,
