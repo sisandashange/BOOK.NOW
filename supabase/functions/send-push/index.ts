@@ -81,7 +81,8 @@ Deno.serve(async (req) => {
     // Work out who to tell and what to say
     let table = "push_subscriptions";          // shops and founder phones
     let ownerColumn = "user_id";
-    let ownerId: string | null = null;
+      let ownerId: string | null = null;
+    let customerExternalId: string | null = null;
     let title = "BOOK.NOW";
     let text = "";
     let url = "vendor.html";
@@ -111,8 +112,9 @@ Deno.serve(async (req) => {
     } else if (kind === "customer_confirmed" || kind === "customer_reminder" || kind === "customer_completed") {
       // Details come from the database, not from the request
       const { data: bk } = await admin.from("bookings")
-        .select("id, store_id, booking_date, booking_time, appointment_at, payment_ref, status").eq("id", body.booking_id).maybeSingle();
+        .select("id, customer_user_id, store_id, booking_date, booking_time, appointment_at, payment_ref, status").eq("id", body.booking_id).maybeSingle();
       if (!bk) return json({ sent: 0, note: "No booking" });
+      if (!bk.customer_user_id) return json({ sent: 0, customer_onesignal_sent: 0, note: "Guest bookings do not receive customer notifications" });
       const status = String(bk.status ?? "").toLowerCase();
       if (kind === "customer_reminder" && status !== "pending" && status !== "confirmed") return json({ sent: 0, note: "Booking no longer active" });
       const { data: store } = await admin.from("stores").select("store_name").eq("id", bk.store_id).maybeSingle();
@@ -121,6 +123,7 @@ Deno.serve(async (req) => {
       table = "customer_push_subscriptions";
       ownerColumn = "booking_id";
       ownerId = bk.id;
+      customerExternalId = bk.customer_user_id;
       always = true;
       url = `manage.html?ref=${encodeURIComponent(String(bk.payment_ref ?? ""))}`;
       if (kind === "customer_confirmed") { title = "Booking confirmed"; text = `${shop} confirmed your booking for ${slot}.`; }
@@ -216,51 +219,42 @@ Deno.serve(async (req) => {
         console.error("OneSignal request error:", onesignalError);
       }
     }
-    // Native OneSignal delivery for customer bookings, targeted to exact device subscriptions.
+    // Native OneSignal delivery targets the authenticated customer account across all signed-in devices.
     let customerOneSignalSent = 0;
     let customerOneSignalError: string | null = null;
     const customerKinds = ["customer_confirmed", "customer_reminder", "customer_completed"];
-    if (ownerId && customerKinds.includes(kind) && onesignalAppId && onesignalRestKey) {
-      const { data: nativeSubs, error: nativeSubErr } = await admin
-        .from("customer_onesignal_subscriptions")
-        .select("subscription_id")
-        .eq("booking_id", ownerId);
-      if (nativeSubErr) {
-        customerOneSignalError = "Could not load customer notification subscriptions";
-        console.error("Customer OneSignal lookup failed:", nativeSubErr);
-      } else if (nativeSubs && nativeSubs.length) {
-        try {
-          const osResponse = await fetch("https://api.onesignal.com/notifications", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json; charset=utf-8",
-              "Authorization": `Key ${onesignalRestKey}`,
+    if (customerExternalId && customerKinds.includes(kind) && onesignalAppId && onesignalRestKey) {
+      try {
+        const osResponse = await fetch("https://api.onesignal.com/notifications", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Authorization": `Key ${onesignalRestKey}`,
+          },
+          body: JSON.stringify({
+            app_id: onesignalAppId,
+            target_channel: "push",
+            include_aliases: { external_id: [customerExternalId] },
+            headings: { en: title },
+            contents: { en: text },
+            url: new URL(url, "https://getbooknow.co.za/").toString(),
+            data: {
+              kind,
+              booking_id: body.booking_id ?? null,
+              targetUrl: new URL(url, "https://getbooknow.co.za/").toString(),
             },
-            body: JSON.stringify({
-              app_id: onesignalAppId,
-              target_channel: "push",
-              include_subscription_ids: nativeSubs.map((s: { subscription_id: string }) => s.subscription_id),
-              headings: { en: title },
-              contents: { en: text },
-              url: new URL(url, "https://getbooknow.co.za/").toString(),
-              data: {
-                kind,
-                booking_id: ownerId,
-                targetUrl: new URL(url, "https://getbooknow.co.za/").toString(),
-              },
-            }),
-          });
-          const osBody = await osResponse.json().catch(() => ({}));
-          if (!osResponse.ok || !osBody.id) {
-            customerOneSignalError = String(osBody.errors?.[0] ?? osBody.message ?? `OneSignal HTTP ${osResponse.status}`).slice(0, 180);
-            console.error("Customer OneSignal delivery failed:", customerOneSignalError);
-          } else {
-            customerOneSignalSent = nativeSubs.length;
-          }
-        } catch (err) {
-          customerOneSignalError = String((err as Error).message ?? err).slice(0, 180);
-          console.error("Customer OneSignal request error:", customerOneSignalError);
+          }),
+        });
+        const osBody = await osResponse.json().catch(() => ({}));
+        if (!osResponse.ok || !osBody.id) {
+          customerOneSignalError = String(osBody.errors?.[0] ?? osBody.message ?? `OneSignal HTTP ${osResponse.status}`).slice(0, 180);
+          console.error("Customer OneSignal delivery failed:", customerOneSignalError);
+        } else {
+          customerOneSignalSent = 1;
         }
+      } catch (err) {
+        customerOneSignalError = String((err as Error).message ?? err).slice(0, 180);
+        console.error("Customer OneSignal request error:", customerOneSignalError);
       }
     }
     return json({ kind, sent, removed, failed, results, onesignal_sent: onesignalSent, customer_onesignal_sent: customerOneSignalSent, customer_onesignal_error: customerOneSignalError,

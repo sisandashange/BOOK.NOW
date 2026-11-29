@@ -258,7 +258,8 @@ footer a{color:var(--muted);font-weight:600}
 
     const needsEft = String(bk.payment_method || "").toUpperCase() === "EFT" && !paid && (status === "pending" || status === "confirmed");
     $("pay-box").classList.toggle("hidden", !needsEft);
-    $("alerts-box").classList.toggle("hidden", !(status === "pending" || status === "confirmed"));
+    $("alerts-box").classList.add("hidden");
+    refreshManageAlertsVisibility();
     $("bank-card").classList.add("hidden");
     $("review-card").classList.toggle("hidden", !bk.can_review);
     const done = $("review-done");
@@ -288,6 +289,27 @@ footer a{color:var(--muted);font-weight:600}
     wa.classList.toggle("hidden", !num);
     $("result").classList.remove("hidden");
   }
+
+  let alertsAccessCheck = 0;
+  async function refreshManageAlertsVisibility() {
+    const check = ++alertsAccessCheck;
+    const active = bk && ["pending", "confirmed"].includes(String(bk.status || "").toLowerCase());
+    if (!active || !bk.booking_id || typeof window.BOOKNOW_IS_CUSTOMER_BOOKING !== "function") {
+      $("alerts-box").classList.add("hidden");
+      return;
+    }
+    try {
+      const isOwned = await window.BOOKNOW_IS_CUSTOMER_BOOKING(bk.booking_id);
+      if (check !== alertsAccessCheck || !bk) return;
+      $("alerts-box").classList.toggle("hidden", !isOwned);
+    } catch (error) {
+      console.warn("Customer notification access could not be checked:", error);
+      if (check === alertsAccessCheck) $("alerts-box").classList.add("hidden");
+    }
+  }
+
+  window.addEventListener("booknow:customer-ready", () => refreshManageAlertsVisibility());
+  window.addEventListener("load", () => refreshManageAlertsVisibility());
 
   async function findBooking(quiet) {
     const { data, error } = await db.rpc("find_my_booking", { p_ref: lookup.ref, p_phone: lookup.phone });
@@ -524,71 +546,20 @@ footer a{color:var(--muted);font-weight:600}
     return Uint8Array.from(raw, c => c.charCodeAt(0));
   };
 
-  // Phone alerts for this booking: a message when the shop confirms, and a reminder 2 hours before
-    let medianRegisterAttempted = false;
-
-    async function getMedianCustomerSubscriptionId() {
-      const oneSignal = window.median?.onesignal;
-      if (!oneSignal || typeof oneSignal.onesignalInfo !== "function") {
-        throw new Error("OneSignal is not available in this app build.");
-      }
-
-      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-      let info = await oneSignal.onesignalInfo();
-
-      if (info?.requiresUserPrivacyConsent) {
-        throw new Error("OneSignal is waiting for privacy consent in the app settings.");
-      }
-
-      // Auto-register is enabled by default in Median. Only request registration
-      // if this device has not opted in, and never repeat it during this page session.
-      if (!info?.subscription?.optedIn && typeof oneSignal.register === "function" && !medianRegisterAttempted) {
-        medianRegisterAttempted = true;
-        await oneSignal.register();
-      }
-
-      // OneSignal/FCM can finish creating the device subscription asynchronously.
-      for (let attempt = 0; attempt < 6; attempt++) {
-        if (info?.subscription?.id && info.subscription.optedIn) {
-          return info.subscription.id;
-        }
-        await wait(500);
-        info = await oneSignal.onesignalInfo();
-        if (info?.requiresUserPrivacyConsent) {
-          throw new Error("OneSignal is waiting for privacy consent in the app settings.");
-        }
-      }
-
-      if (!info?.oneSignalId) {
-        throw new Error("OneSignal has not initialized in this APK. Save the OneSignal settings and rebuild the customer APK.");
-      }
-      if (!info?.subscription?.id) {
-        throw new Error("OneSignal has not created an Android push subscription. Check the Firebase FCM service-account credentials in OneSignal, then rebuild the APK.");
-      }
-      if (!info.subscription.optedIn) {
-        throw new Error("OneSignal reports that this device has not opted in. Check Android notification permission and the OneSignal subscription settings.");
-      }
-      return info.subscription.id;
-    }
-
   async function enableAlerts() {
     const btn = $("alerts-btn"), note = $("alerts-note");
     btn.disabled = true;
     try {
-      // Median APK: use the anonymous device's native OneSignal subscription.
-      if (window.median?.onesignal?.onesignalInfo) {
-        const subscriptionId = await getMedianCustomerSubscriptionId();
-        const { data, error } = await db.rpc("save_my_booking_onesignal", {
-          p_ref: lookup.ref, p_phone: lookup.phone, p_subscription_id: subscriptionId,
-          p_user_agent: navigator.userAgent
-        });
-        if (error || !data || data.success === false) throw new Error((data && data.message) || "save failed");
-        btn.textContent = "Alerts are on";
-        note.textContent = "You'll get a notification when the shop confirms, and a reminder 2 hours before.";
+      const isOwned = await window.BOOKNOW_IS_CUSTOMER_BOOKING?.(bk.booking_id);
+      if (!isOwned) throw new Error("Sign in to the BOOK.NOW account linked to this booking to enable notifications.");
+      const channel = await window.BOOKNOW_ENABLE_CUSTOMER_PUSH?.();
+      if (channel === "native") {
+        btn.textContent = "Notification setup requested";
+        note.textContent = "Your device is linked to your BOOK.NOW account. Allow notifications when Android prompts, or enable them in your phone settings.";
         return;
       }
 
-      // Chrome/browser fallback: keep the existing Web Push flow unchanged.
+      // Signed-in customers can also use browser Web Push where supported.
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
         note.textContent = "This browser can't receive alerts. Please use Chrome or enable notifications in the BOOK.NOW app.";
         btn.disabled = false;

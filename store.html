@@ -626,70 +626,19 @@
       return Uint8Array.from(raw, c => c.charCodeAt(0));
     };
 
-    // Phone alerts for this one booking (customers have no login, so it is tied to the booking number)
-    let medianRegisterAttempted = false;
-
-    async function getMedianCustomerSubscriptionId() {
-      const oneSignal = window.median?.onesignal;
-      if (!oneSignal || typeof oneSignal.onesignalInfo !== "function") {
-        throw new Error("OneSignal is not available in this app build.");
-      }
-
-      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-      let info = await oneSignal.onesignalInfo();
-
-      if (info?.requiresUserPrivacyConsent) {
-        throw new Error("OneSignal is waiting for privacy consent in the app settings.");
-      }
-
-      // Auto-register is enabled by default in Median. Only request registration
-      // if this device has not opted in, and never repeat it during this page session.
-      if (!info?.subscription?.optedIn && typeof oneSignal.register === "function" && !medianRegisterAttempted) {
-        medianRegisterAttempted = true;
-        await oneSignal.register();
-      }
-
-      // OneSignal/FCM can finish creating the device subscription asynchronously.
-      for (let attempt = 0; attempt < 6; attempt++) {
-        if (info?.subscription?.id && info.subscription.optedIn) {
-          return info.subscription.id;
-        }
-        await wait(500);
-        info = await oneSignal.onesignalInfo();
-        if (info?.requiresUserPrivacyConsent) {
-          throw new Error("OneSignal is waiting for privacy consent in the app settings.");
-        }
-      }
-
-      if (!info?.oneSignalId) {
-        throw new Error("OneSignal has not initialized in this APK. Save the OneSignal settings and rebuild the customer APK.");
-      }
-      if (!info?.subscription?.id) {
-        throw new Error("OneSignal has not created an Android push subscription. Check the Firebase FCM service-account credentials in OneSignal, then rebuild the APK.");
-      }
-      if (!info.subscription.optedIn) {
-        throw new Error("OneSignal reports that this device has not opted in. Check Android notification permission and the OneSignal subscription settings.");
-      }
-      return info.subscription.id;
-    }
-
     async function enableCustomerAlerts(bookingId, paymentRef, phone, btn, note) {
       btn.disabled = true;
       try {
-        // Median APK: use the anonymous device's native OneSignal subscription.
-        if (window.median?.onesignal?.onesignalInfo) {
-          const subscriptionId = await getMedianCustomerSubscriptionId();
-          const { data, error } = await db.rpc("save_my_booking_onesignal", {
-            p_ref: paymentRef, p_phone: phone, p_subscription_id: subscriptionId,
-            p_user_agent: navigator.userAgent
-          });
-          if (error || !data || data.success === false) throw new Error((data && data.message) || "save failed");
-          btn.textContent = "Alerts are on";
-          note.textContent = "You'll get a notification when the shop confirms, and a reminder 2 hours before.";
+        const isOwned = await window.BOOKNOW_IS_CUSTOMER_BOOKING?.(bookingId);
+        if (!isOwned) throw new Error("Sign in to the BOOK.NOW account linked to this booking to enable notifications.");
+        const channel = await window.BOOKNOW_ENABLE_CUSTOMER_PUSH?.();
+        if (channel === "native") {
+          btn.textContent = "Notification setup requested";
+          note.textContent = "Your device is linked to your BOOK.NOW account. Allow notifications when Android prompts, or enable them in your phone settings.";
           return;
         }
 
-        // Chrome/browser fallback: keep the existing Web Push flow unchanged.
+        // Signed-in customers can also use browser Web Push where supported.
         if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
           note.textContent = "This browser can't receive alerts. Please use Chrome or enable notifications in the BOOK.NOW app.";
           btn.disabled = false;
@@ -1539,8 +1488,8 @@
             </div>
             ${waUrl ? `
             <a href="${esc(waUrl)}" target="_blank" rel="noopener" class="btn-book" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none;padding:13px;font-size:13px;background:#25d366;border-radius:11px;margin-bottom:10px;"><i class="ph ph-whatsapp-logo" style="font-size:18px;"></i> Send to shop on WhatsApp</a>` : `<p style="font-size:12px;color:var(--muted);margin:0 0 12px;">This shop hasn’t added a WhatsApp number yet. Keep this receipt or find it later in Manage booking.</p>`}
-            <button id="alerts-btn" type="button" style="display:block;width:100%;margin:0 0 6px;padding:12px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;">Get alerts for this booking</button>
-            <div id="alerts-note" style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:14px;">We’ll notify you when the shop confirms, plus a reminder 2 hours before.</div>
+            <button id="alerts-btn" type="button" style="display:none;width:100%;margin:0 0 6px;padding:12px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;">Get alerts for this booking</button>
+            <div id="alerts-note" style="display:none;font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:14px;">We’ll notify you when the shop confirms, plus a reminder 2 hours before.</div>
             <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
               <a href="account.html#bookings" style="font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;">View in My bookings</a>
               <a href="manage.html?ref=${encodeURIComponent(paymentRef)}" style="font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;">Change or cancel booking</a>
@@ -1575,10 +1524,18 @@
           document.addEventListener("visibilitychange", refreshReceiptState);
         }
         if (bookingId) {
-          $("alerts-btn").addEventListener("click", () => enableCustomerAlerts(bookingId, paymentRef, phone, $("alerts-btn"), $("alerts-note")));
-        } else {
-          $("alerts-btn").disabled = true;
-          $("alerts-note").textContent = "Your booking is saved. Keep your payment reference safe; phone alerts are temporarily unavailable.";
+          const alertsButton = $("alerts-btn");
+          const alertsNote = $("alerts-note");
+          try {
+            const isOwned = await window.BOOKNOW_IS_CUSTOMER_BOOKING?.(bookingId);
+            if (isOwned) {
+              alertsButton.style.display = "block";
+              alertsNote.style.display = "block";
+              alertsButton.addEventListener("click", () => enableCustomerAlerts(bookingId, paymentRef, phone, alertsButton, alertsNote));
+            }
+          } catch (accountError) {
+            console.warn("Customer notification eligibility could not be checked:", accountError);
+          }
         }
 
       } catch (err) {

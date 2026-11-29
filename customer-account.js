@@ -11,6 +11,52 @@
   const nameInitials = value => String(value || "BOOK.NOW").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase() || "B";
   const isAccountPage = document.body.dataset.customerAccount === "true";
   let currentSession = null;
+  let nativeCustomerIdentity = null;
+  let desiredNativeCustomerIdentity = null;
+  let nativeIdentityQueue = Promise.resolve();
+
+  function syncNativeCustomerIdentity(session) {
+    desiredNativeCustomerIdentity = session?.user?.id || null;
+    const oneSignal = window.median?.onesignal;
+    if (!oneSignal) return;
+    nativeIdentityQueue = nativeIdentityQueue.then(async () => {
+      const targetId = desiredNativeCustomerIdentity;
+      if (targetId === nativeCustomerIdentity) return;
+      if (targetId && typeof oneSignal.login === "function") {
+        await oneSignal.login(targetId);
+        nativeCustomerIdentity = targetId;
+      } else if (!targetId && nativeCustomerIdentity && typeof oneSignal.logout === "function") {
+        await oneSignal.logout();
+        nativeCustomerIdentity = null;
+      }
+    }).catch(error => console.warn("Customer OneSignal identity sync:", error));
+  }
+
+  window.BOOKNOW_IS_CUSTOMER_BOOKING = async function (bookingId) {
+    if (!bookingId) return false;
+    const { data: { session }, error } = await db.auth.getSession();
+    if (error) throw error;
+    if (!session?.user?.id) return false;
+    const { data, error: receiptError } = await db.rpc("list_my_customer_booking_receipts");
+    if (receiptError) throw receiptError;
+    return Array.isArray(data) && data.some(row => String(row.booking_id) === String(bookingId));
+  };
+
+  window.BOOKNOW_ENABLE_CUSTOMER_PUSH = async function () {
+    const { data: { session }, error } = await db.auth.getSession();
+    if (error) throw error;
+    if (!session?.user?.id) throw new Error("Sign in to your BOOK.NOW account to enable notifications.");
+    const oneSignal = window.median?.onesignal;
+    if (!oneSignal) return "browser";
+    if (typeof oneSignal.login !== "function") throw new Error("The BOOK.NOW app notification service is unavailable. Please update the app.");
+    syncNativeCustomerIdentity(session);
+    await nativeIdentityQueue;
+    if (nativeCustomerIdentity !== session.user.id) throw new Error("We couldn't link notifications to your account. Please sign in again and retry.");
+    // Mirror the working Partner Portal flow; do not depend on the failing info lookup.
+    // Median's register() triggers the permission prompt when registration is not already enabled.
+    if (typeof oneSignal.register === "function") await oneSignal.register();
+    return "native";
+  };
   let drawerOpen = false;
   let touchStart = null;
   let authBusy = false;
@@ -38,6 +84,7 @@
     // Median invokes this callback after its native bridge becomes available.
     window.median_library_ready = function () {
       applyNativeZoom();
+      syncNativeCustomerIdentity(currentSession);
     };
     applyNativeZoom();
     if (desktopView) window.setTimeout(applyNativeZoom, 250);
@@ -334,9 +381,10 @@
     initViewMode();
     const {data:{session}}=await db.auth.getSession();
     currentSession=session;
+    syncNativeCustomerIdentity(session);
     updateDrawer(session,null);
     if(session){try{const profile=await getProfile(session.user.id);window.BOOKNOW_CUSTOMER_PROFILE=profile;updateDrawer(session,profile);window.dispatchEvent(new CustomEvent("booknow:customer-ready",{detail:{session,profile}}));}catch(_){}}
-    db.auth.onAuthStateChange((_event,session)=>{currentSession=session;updateDrawer(session,null);if(session)getProfile(session.user.id).then(p=>{window.BOOKNOW_CUSTOMER_PROFILE=p;updateDrawer(session,p);window.dispatchEvent(new CustomEvent("booknow:customer-ready",{detail:{session,profile:p}}));}).catch(()=>{});else{window.BOOKNOW_CUSTOMER_PROFILE=null;window.dispatchEvent(new CustomEvent("booknow:customer-ready",{detail:{session:null,profile:null}}));}});
+    db.auth.onAuthStateChange((_event,session)=>{currentSession=session;syncNativeCustomerIdentity(session);updateDrawer(session,null);if(session)getProfile(session.user.id).then(p=>{window.BOOKNOW_CUSTOMER_PROFILE=p;updateDrawer(session,p);window.dispatchEvent(new CustomEvent("booknow:customer-ready",{detail:{session,profile:p}}));}).catch(()=>{});else{window.BOOKNOW_CUSTOMER_PROFILE=null;window.dispatchEvent(new CustomEvent("booknow:customer-ready",{detail:{session:null,profile:null}}));}});
     if(isAccountPage)await accountPageInit();
   }
   init().catch(error=>{console.error("BOOK.NOW customer account init failed",error);const el=$("account-auth-message");if(el)el.textContent="Account services are temporarily unavailable. Guest booking is still available.";});
