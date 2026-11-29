@@ -818,12 +818,12 @@
 
         const menuBox = $("services-menu-box");
         if (!services || services.length === 0) {
-          menuBox.innerHTML = \`
+          menuBox.innerHTML = `
             <div class="empty-box" style="padding:32px 16px;">
               <div style="font-size:28px;margin-bottom:10px;color:var(--muted);"><i class="ph ph-storefront"></i></div>
               <div style="font-weight:700;color:var(--primary);margin-bottom:6px;">No services listed yet</div>
               <div>This shop hasn’t added services or menu items. Check back soon.</div>
-            </div>\`;
+            </div>`;
           return;
         }
 
@@ -1421,39 +1421,39 @@
         const waUrl = waPhone ? `https://wa.me/${waPhone}?text=${message}` : "";
 
         const confirmation = $("booking-confirmation");
-        confirmation.innerHTML = \`
+        confirmation.innerHTML = `
           <div style="text-align:center;padding:6px 0 10px;">
             <div style="width:56px;height:56px;margin:0 auto 12px;border-radius:50%;background:#ecfdf5;color:#059669;display:grid;place-items:center;font-size:28px;"><i class="ph ph-check-circle"></i></div>
             <h3 style="margin:0 0 4px;font-size:18px;font-weight:800;color:var(--primary);">Booking received</h3>
             <p style="margin:0 0 16px;font-size:13px;color:var(--muted);">Show this screen or your reference at the shop.</p>
-            <div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:800;margin-bottom:14px;">\${esc(apptText.toUpperCase())}</div>
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:10px 12px;border-radius:10px;font-size:12px;font-weight:800;margin-bottom:14px;">${esc(apptText.toUpperCase())}</div>
             <div class="info-box" style="text-align:left;">
-              <div style="margin-bottom:6px;"><strong>\${savedFoodItems.length ? (isTakeaway ? "Takeaway order" : "Seats + food order") : "Service"}:</strong> \${esc(savedFoodItems.length ? money(price) : esc(selectedService.title) + " · " + money(price))}</div>
-              \${savedFoodItems.length ? \`<div style="margin:8px 0;padding-top:8px;border-top:1px solid var(--border);font-size:12px;"><strong>Order items</strong>\${savedFoodItems.map(item => \`<div style="margin-top:3px;">\${esc(item.quantity)} × \${esc(item.item_title)}\${item.line_total != null ? " — " + esc(money(item.line_total)) : ""}</div>\`).join("")}</div>\` : ""}
-              <div style="margin-bottom:4px;"><strong>When:</strong> \${esc(apptText)} (SAST)</div>
-              \${guestsMode ? \`<div style="margin-bottom:4px;"><strong>Guests:</strong> \${esc(guests)}</div>\` : ""}
-              <div style="margin-bottom:4px;"><strong>Name:</strong> \${esc(name)}</div><div><strong>Phone:</strong> \${esc(phone)}</div>
+              <div style="margin-bottom:6px;"><strong>${savedFoodItems.length ? (isTakeaway ? "Takeaway order" : "Seats + food order") : "Service"}:</strong> ${esc(savedFoodItems.length ? money(price) : esc(selectedService.title) + " · " + money(price))}</div>
+              ${savedFoodItems.length ? `<div style="margin:8px 0;padding-top:8px;border-top:1px solid var(--border);font-size:12px;"><strong>Order items</strong>${savedFoodItems.map(item => `<div style="margin-top:3px;">${esc(item.quantity)} × ${esc(item.item_title)}${item.line_total != null ? " — " + esc(money(item.line_total)) : ""}</div>`).join("")}</div>` : ""}
+              <div style="margin-bottom:4px;"><strong>When:</strong> ${esc(apptText)} (SAST)</div>
+              ${guestsMode ? `<div style="margin-bottom:4px;"><strong>Guests:</strong> ${esc(guests)}</div>` : ""}
+              <div style="margin-bottom:4px;"><strong>Name:</strong> ${esc(name)}</div><div><strong>Phone:</strong> ${esc(phone)}</div>
             </div>
-            \${payMethod === "EFT" ? \`
+            ${payMethod === "EFT" ? `
             <div class="info-box" style="text-align:left;">
               <div style="font-weight:800;color:var(--primary);margin-bottom:8px;"><i class="ph ph-bank"></i> Pay by EFT</div>
-              <div style="margin-bottom:3px;"><strong>Bank:</strong> \${esc(bankName)}</div><div style="margin-bottom:3px;"><strong>Account name:</strong> \${esc(accHolder)}</div><div style="margin-bottom:3px;"><strong>Account number:</strong> \${esc(accNumber)}</div><div style="margin-bottom:10px;"><strong>Branch code:</strong> \${esc(branchCode)}</div>
-              <div style="background:#fff;padding:10px;border-radius:8px;border:1px solid #cbd5e1;text-align:center;"><span style="font-size:10px;color:var(--muted);display:block;text-transform:uppercase;font-weight:700;margin-bottom:2px;">Payment reference</span><span style="font-size:20px;font-weight:800;color:var(--accent);font-family:monospace;letter-spacing:0.5px;">\${esc(paymentRef)}</span></div>
-            </div>\` : \`<div class="info-box"><p style="margin:0;">Pay cash at the shop. Show this screen and your reference <strong>\${esc(paymentRef)}</strong>.</p></div>\`}
+              <div style="margin-bottom:3px;"><strong>Bank:</strong> ${esc(bankName)}</div><div style="margin-bottom:3px;"><strong>Account name:</strong> ${esc(accHolder)}</div><div style="margin-bottom:3px;"><strong>Account number:</strong> ${esc(accNumber)}</div><div style="margin-bottom:10px;"><strong>Branch code:</strong> ${esc(branchCode)}</div>
+              <div style="background:#fff;padding:10px;border-radius:8px;border:1px solid #cbd5e1;text-align:center;"><span style="font-size:10px;color:var(--muted);display:block;text-transform:uppercase;font-weight:700;margin-bottom:2px;">Payment reference</span><span style="font-size:20px;font-weight:800;color:var(--accent);font-family:monospace;letter-spacing:0.5px;">${esc(paymentRef)}</span></div>
+            </div>` : `<div class="info-box"><p style="margin:0;">Pay cash at the shop. Show this screen and your reference <strong>${esc(paymentRef)}</strong>.</p></div>`}
             <div id="booking-receipt-qr" style="background:#fff;border:1px dashed var(--border);padding:12px;border-radius:14px;margin-bottom:14px;display:inline-block;">
-              \${window.BNQR && bookingId ? \`<div role="img" aria-label="Booking QR code" style="width:130px;height:130px;margin:0 auto;">\${BNQR.svg(bookingId, { margin: 1 })}</div>\` : \`<div style="font-size:12px;color:var(--muted);padding:8px;">Show reference <strong>\${esc(paymentRef)}</strong> at the shop.</div>\`}
-              <div style="font-size:11px;font-weight:800;color:var(--danger);margin-top:6px;text-transform:uppercase;">Unpaid · Ref \${esc(paymentRef)}</div>
+              ${window.BNQR && bookingId ? `<div role="img" aria-label="Booking QR code" style="width:130px;height:130px;margin:0 auto;">${BNQR.svg(bookingId, { margin: 1 })}</div>` : `<div style="font-size:12px;color:var(--muted);padding:8px;">Show reference <strong>${esc(paymentRef)}</strong> at the shop.</div>`}
+              <div style="font-size:11px;font-weight:800;color:var(--danger);margin-top:6px;text-transform:uppercase;">Unpaid · Ref ${esc(paymentRef)}</div>
             </div>
-            \${waUrl ? \`
-            <a href="\${esc(waUrl)}" target="_blank" rel="noopener" class="btn-book" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none;padding:13px;font-size:13px;background:#25d366;border-radius:11px;margin-bottom:10px;"><i class="ph ph-whatsapp-logo" style="font-size:18px;"></i> Send to shop on WhatsApp</a>\` : \`<p style="font-size:12px;color:var(--muted);margin:0 0 12px;">This shop hasn’t added a WhatsApp number yet. Keep this receipt or find it later in Manage booking.</p>\`}
+            ${waUrl ? `
+            <a href="${esc(waUrl)}" target="_blank" rel="noopener" class="btn-book" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-decoration:none;padding:13px;font-size:13px;background:#25d366;border-radius:11px;margin-bottom:10px;"><i class="ph ph-whatsapp-logo" style="font-size:18px;"></i> Send to shop on WhatsApp</a>` : `<p style="font-size:12px;color:var(--muted);margin:0 0 12px;">This shop hasn’t added a WhatsApp number yet. Keep this receipt or find it later in Manage booking.</p>`}
             <button id="alerts-btn" type="button" style="display:block;width:100%;margin:0 0 6px;padding:12px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;">Get alerts for this booking</button>
             <div id="alerts-note" style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:14px;">We’ll notify you when the shop confirms, plus a reminder 2 hours before.</div>
             <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
               <a href="account.html#bookings" style="font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;">View in My bookings</a>
-              <a href="manage.html?ref=\${encodeURIComponent(paymentRef)}" style="font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;">Change or cancel booking</a>
+              <a href="manage.html?ref=${encodeURIComponent(paymentRef)}" style="font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;">Change or cancel booking</a>
             </div>
             <button id="done-btn" style="background:none;border:none;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;padding:8px;">Done</button>
-          </div>\`;
+          </div>`;
         $("booking-modal").querySelector(".modal-sheet").style.display = "none";
         confirmation.style.display = "block";
         $("done-btn").addEventListener("click", () => location.reload());
