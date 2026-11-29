@@ -64,3 +64,33 @@ html.booknow-desktop-view body { width:100% !important; min-width:0 !important; 
 .customer-view-mode[aria-pressed="true"] .booknow-view-mode-state{color:#1d4ed8}
 
 /* Desktop view sizing is controlled by the Median WebView's native zoom and wide viewport. */
+
+
+/* Refined customer profile: clear identity, information hierarchy and account actions. */
+.account-profile-card{padding:22px;overflow:hidden}
+.profile-heading{display:flex;align-items:center;gap:15px}
+.profile-avatar{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:18px;background:#0f172a;color:#fff;font-size:22px;font-weight:800;letter-spacing:-.5px}
+.profile-heading-copy{min-width:0}
+.profile-eyebrow{margin:0 0 5px;color:#64748b;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.profile-heading-copy h1{margin:0 0 4px;font-size:22px}
+.profile-heading-copy .account-muted{margin:0;font-size:12px}
+.profile-identity{display:grid;gap:4px;margin:20px 0 0;padding:15px 16px;border:1px solid #e2e8f0;border-radius:13px;background:#f8fafc}
+.profile-identity>strong{color:#0f172a;font-size:15px;font-weight:800}
+.profile-identity>span{color:#64748b;font-size:12px;overflow-wrap:anywhere}
+.profile-identity .profile-account-status{display:flex;align-items:center;gap:6px;margin-top:6px;color:#166534;font-size:11px;font-weight:700}
+.profile-account-status i{font-size:15px}
+.profile-divider{height:1px;margin:21px 0;background:#e2e8f0}
+.profile-form-heading h2{margin:0 0 5px;font-size:15px;color:#0f172a}
+.profile-form-heading p,.profile-signout-row p{margin:0 0 15px;color:#64748b;font-size:11px;line-height:1.55}
+.profile-optional,.profile-readonly{margin-left:5px;color:#94a3b8;font-size:9px;font-weight:800;letter-spacing:.5px}
+.account-profile-card .account-field{margin-bottom:15px}
+.account-profile-card .account-field input{min-height:48px;border-radius:10px}
+.account-profile-card .account-field input[readonly]{background:#f1f5f9;color:#64748b;cursor:not-allowed}
+.profile-field-note{color:#64748b;font-size:10px;line-height:1.5}
+.profile-save{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:155px}
+.profile-save i{font-size:16px}
+.profile-signout-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.profile-signout-row strong{display:block;margin-bottom:4px;color:#0f172a;font-size:12px}
+.profile-signout-row p{margin:0}
+.profile-signout-row .account-secondary{flex:0 0 auto}
+@media(max-width:380px){.account-profile-card{padding:17px}.profile-avatar{width:54px;height:54px;flex-basis:54px;border-radius:15px}.profile-heading-copy h1{font-size:19px}}
