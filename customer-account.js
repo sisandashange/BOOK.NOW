@@ -49,8 +49,10 @@
     const oneSignal = window.median?.onesignal;
     if (!oneSignal) return "browser";
     if (typeof oneSignal.login !== "function") throw new Error("The BOOK.NOW app notification service is unavailable. Please update the app.");
-    await oneSignal.login(session.user.id);
-    // Mirror the working Partner Portal flow; do not depend on onesignalInfo().
+    syncNativeCustomerIdentity(session);
+    await nativeIdentityQueue;
+    if (nativeCustomerIdentity !== session.user.id) throw new Error("We couldn't link notifications to your account. Please sign in again and retry.");
+    // Mirror the working Partner Portal flow; do not depend on the failing info lookup.
     // Median's register() triggers the permission prompt when registration is not already enabled.
     if (typeof oneSignal.register === "function") await oneSignal.register();
     return "native";
