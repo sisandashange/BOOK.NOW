@@ -520,6 +520,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       <input type="file" id="subscription-proof-file" accept="image/jpeg,image/png,image/webp,application/pdf">
       <button class="btn-primary" id="subscription-submit-btn">Confirm Payment</button>
     </div>
+    <button class="btn-primary" id="subscription-support-btn" style="margin-top:12px;background:#2563eb"><i class="ph ph-chat-circle-dots"></i> Chat with BOOK.NOW Support</button>
+    <div id="subscription-support-panel" style="display:none;margin-top:12px">
+      <button type="button" class="btn-action btn-muted" id="subscription-support-close-btn" style="margin-bottom:10px">Close support chat</button>
+      <div id="subscription-support-chat-root"></div>
+    </div>
     <button class="btn-primary" id="subscription-refresh-btn" style="margin-top:12px;background:#0f172a">I've been approved. Refresh</button>
     <button class="btn-primary subscription-logout" id="subscription-logout-btn">Sign Out</button>
   </div>
@@ -536,7 +541,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   const MAX_FILE = 5 * 1024 * 1024;
 
   let db = null, activeVendor = null, currentStaffMember = null, isSignUpMode = false, booted = false;
-  let selectedFiles = [], scanner = null, supportChat = null;
+  let selectedFiles = [], scanner = null, supportChat = null, supportChatMode = null;
 
   const $ = id => document.getElementById(id);
   const { saNow, currentBusinessDate, appointmentInstant, fmtAppt: formatAppointment, toMin } = window.BookingUtils;
@@ -1341,6 +1346,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       if (!activeVendor) return alert("Please select a shop first.");
       showTab("support");
       if (supportChat) supportChat.destroy();
+      supportChatMode = "dashboard";
       supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("support-chat-root"), onUnread: count => { $("tab-support-btn").textContent = count ? "Support (" + count + ")" : "Support"; } });
     });
     $("stats-refresh-btn").addEventListener("click", async () => { await loadOrders(); renderStats(); });
@@ -1462,12 +1468,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
           bookingChangeSeen.clear();
         }
         if (supportChat) { supportChat.destroy(); supportChat = null; }
+        supportChatMode = null;
         activeVendor = data;
         updateHeader();
         await checkSubscriptionAndRender();
-        if ($("support-tab").style.display !== "none") {
+        if ($("support-tab").style.display !== "none" && mainDashboardVisible()) {
           showTab("support");
+          supportChatMode = "dashboard";
           supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("support-chat-root"), onUnread: count => { $("tab-support-btn").textContent = count ? "Support (" + count + ")" : "Support"; } });
+        } else if ($("subscription-support-panel").style.display !== "none") {
+          supportChatMode = "subscription";
+          supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("subscription-support-chat-root") });
         }
       } catch (err) {
         alert("Could not switch business: " + err.message);
@@ -1477,6 +1488,18 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     $("save-biz-btn").addEventListener("click", saveBusiness);
     $("save-service-btn").addEventListener("click", saveService);
     $("subscription-submit-btn").addEventListener("click", submitSubscriptionProof);
+    $("subscription-support-btn").addEventListener("click", () => {
+      if (!activeVendor) return alert("Please select a shop first.");
+      $("subscription-support-panel").style.display = "block";
+      if (supportChat) supportChat.destroy();
+      supportChatMode = "subscription";
+      supportChat = window.BookNowSupportChat.mountOwner({ db, storeId: activeVendor.id, root: $("subscription-support-chat-root") });
+    });
+    $("subscription-support-close-btn").addEventListener("click", () => {
+      $("subscription-support-panel").style.display = "none";
+      if (supportChatMode === "subscription" && supportChat) supportChat.destroy();
+      if (supportChatMode === "subscription") { supportChat = null; supportChatMode = null; }
+    });
     $("subscription-refresh-btn").addEventListener("click", async () => {
       const b = $("subscription-refresh-btn");
       setBtn(b, true, "Checking...");
@@ -1491,8 +1514,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     showSignedOut();
   }
 
+  function mainDashboardVisible() { return document.querySelector("main.container").style.display !== "none"; }
+
   function showSignedOut() {
     if (supportChat) { supportChat.destroy(); supportChat = null; }
+    supportChatMode = null;
+    $("subscription-support-panel").style.display = "none";
     activeVendor = null;
     currentStaffMember = null;
     knownBookingIds = null; knownFor = null; knownBookingStates = new Map(); ownChanges.clear();
@@ -2085,6 +2112,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     if (activeVendor.status === "active" && expires && expires > new Date()) {
       gate.style.display = "none";
       main.style.display = "block";
+      if (supportChatMode === "subscription" && supportChat) { supportChat.destroy(); supportChat = null; supportChatMode = null; }
+      $("subscription-support-panel").style.display = "none";
       const subNote = $("wallet-subscription-note");
       if (subNote) subNote.textContent = "Active until " + expires.toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Johannesburg" });
       await Promise.all([loadServices(), loadOrders(), loadWallet()]);
@@ -2093,6 +2122,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
     gate.style.display = "block";
     main.style.display = "none";
+    if (supportChatMode === "dashboard" && supportChat) { supportChat.destroy(); supportChat = null; supportChatMode = null; }
 
     const first = activeVendor.is_first_time !== false;
     const amount = 149;
