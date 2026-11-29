@@ -12,21 +12,24 @@
   const isAccountPage = document.body.dataset.customerAccount === "true";
   let currentSession = null;
   let nativeCustomerIdentity = null;
+  let desiredNativeCustomerIdentity = null;
+  let nativeIdentityQueue = Promise.resolve();
 
   function syncNativeCustomerIdentity(session) {
+    desiredNativeCustomerIdentity = session?.user?.id || null;
     const oneSignal = window.median?.onesignal;
     if (!oneSignal) return;
-    const nextId = session?.user?.id || null;
-    if (nextId === nativeCustomerIdentity) return;
-    if (nextId && typeof oneSignal.login === "function") {
-      nativeCustomerIdentity = nextId;
-      try { Promise.resolve(oneSignal.login(nextId)).catch(error => console.warn("Customer OneSignal login:", error)); }
-      catch (error) { console.warn("Customer OneSignal login:", error); }
-    } else if (!nextId && nativeCustomerIdentity) {
-      nativeCustomerIdentity = null;
-      try { if (typeof oneSignal.logout === "function") Promise.resolve(oneSignal.logout()).catch(error => console.warn("Customer OneSignal logout:", error)); }
-      catch (error) { console.warn("Customer OneSignal logout:", error); }
-    }
+    nativeIdentityQueue = nativeIdentityQueue.then(async () => {
+      const targetId = desiredNativeCustomerIdentity;
+      if (targetId === nativeCustomerIdentity) return;
+      if (targetId && typeof oneSignal.login === "function") {
+        await oneSignal.login(targetId);
+        nativeCustomerIdentity = targetId;
+      } else if (!targetId && nativeCustomerIdentity && typeof oneSignal.logout === "function") {
+        await oneSignal.logout();
+        nativeCustomerIdentity = null;
+      }
+    }).catch(error => console.warn("Customer OneSignal identity sync:", error));
   }
 
   window.BOOKNOW_IS_CUSTOMER_BOOKING = async function (bookingId) {
