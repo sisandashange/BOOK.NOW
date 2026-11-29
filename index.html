@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Find and book local barbershops, beauty salons and shisanyama spots near you.">
+  <meta name="description" content="Discover South African barbershops, beauty salons and shisanyama spots. Book directly with local businesses on BOOK.NOW — no customer app needed.">
   <meta name="theme-color" content="#f8fafc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
   <meta property="og:title" content="BOOK.NOW — Discover & Book Local Shops">
-  <meta property="og:description" content="Find and book local barbershops, beauty salons and shisanyama spots.">
+  <meta property="og:description" content="Discover local barbershops, beauty salons and shisanyama spots. Book directly with the business on BOOK.NOW.">
   <meta property="og:image" content="https://getbooknow.co.za/icon-192.png">
   <title>BOOK.NOW — Discover & Book Local Shops</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
@@ -42,12 +42,19 @@
     .brand { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 8px; color: var(--primary); letter-spacing: -0.5px; }
     a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    .container { padding: 20px 16px; max-width: 850px; margin: 0 auto; }
+    .container { padding: 20px 16px; max-width: 920px; margin: 0 auto; }
 
-    .hero { margin-bottom: 20px; }
+    .top-nav-cta { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:9px 14px; border-radius:12px; background:var(--primary); color:#fff; text-decoration:none; font-size:12px; font-weight:800; }
+    .top-nav-cta:hover { background:var(--accent); }
+    .hero { margin-bottom: 22px; padding:24px; border:1px solid #dbeafe; border-radius:24px; background:linear-gradient(135deg,#fff 0%,#f1f6ff 100%); box-shadow:var(--shadow-sm); }
     .hero-badge { display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: var(--accent); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; margin-bottom: 10px; text-transform: uppercase; }
-    .hero h1 { font-size: 26px; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.8px; color: var(--primary); }
-    .hero p { font-size: 14px; color: var(--muted); margin: 0 0 16px; line-height: 1.4; }
+    .hero h1 { max-width:650px; font-size:clamp(29px,5vw,42px); font-weight:800; margin:0 0 9px; line-height:1.12; letter-spacing:-1.2px; color:var(--primary); }
+    .hero p { max-width:620px; font-size:14px; color:var(--muted); margin:0 0 17px; line-height:1.65; }
+    .hero-points { display:flex; flex-wrap:wrap; gap:8px 14px; margin:0 0 18px; color:#334155; font-size:11px; font-weight:700; }
+    .hero-points span { display:inline-flex; align-items:center; gap:5px; }
+    .hero-points i { color:var(--success); font-size:15px; }
+    .saved-shops-shortcut { display:inline-flex; align-items:center; gap:6px; margin:-8px 0 18px; color:var(--accent); font-size:12px; font-weight:800; text-decoration:none; }
+    .saved-shops-shortcut:hover { text-decoration:underline; }
 
     .search-box { position: relative; margin-bottom: 16px; }
     .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 18px; color: var(--muted); }
@@ -107,7 +114,30 @@
 
     .legal-foot { text-align: center; padding: 18px 16px 8px; font-size: 12px; color: #64748b; }
     .legal-foot a { color: #64748b; font-weight: 600; }
-    .empty-box { text-align: center; padding: 40px 16px; background: var(--surface); border-radius: 16px; border: 1px dashed var(--border); color: var(--muted); font-size: 14px; grid-column: 1 / -1; }
+    .empty-box { text-align:center; padding:40px 16px; background:var(--surface); border-radius:16px; border:1px dashed var(--border); color:var(--muted); font-size:14px; grid-column:1 / -1; }
+    .empty-marketplace { padding:30px 20px; border-style:solid; background:linear-gradient(145deg,#fff,#f8fbff); }
+    .empty-marketplace-icon { width:54px; height:54px; display:grid; place-items:center; margin:0 auto 13px; border-radius:17px; background:#eff6ff; color:var(--accent); font-size:26px; }
+    .empty-marketplace h3 { margin:0 0 8px; color:var(--primary); font-size:18px; }
+    .empty-marketplace p { max-width:440px; margin:0 auto 16px; line-height:1.6; }
+    .empty-marketplace a { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:10px 15px; border-radius:11px; background:var(--primary); color:#fff; text-decoration:none; font-size:12px; font-weight:800; }
+    .skeleton-card { min-height:205px; padding:18px; display:flex; flex-direction:column; align-items:center; gap:12px; border:1px solid var(--border); border-radius:var(--radius); background:#fff; }
+    .skeleton { position:relative; overflow:hidden; background:#e8eef6; border-radius:9px; }
+    .skeleton::after { position:absolute; inset:0; content:""; transform:translateX(-100%); background:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent); animation:skeleton-shimmer 1.35s infinite; }
+    .skeleton-circle { width:68px; height:68px; border-radius:50%; }
+    .skeleton-title { width:55%; height:13px; }
+    .skeleton-meta { width:76%; height:10px; }
+    .skeleton-button { width:100%; height:35px; margin-top:auto; }
+    @keyframes skeleton-shimmer { to { transform:translateX(100%); } }
+    @media (prefers-reduced-motion:reduce) { .skeleton::after { animation:none; } .store-card:hover { transform:none; } }
+    .how-it-works { margin:34px 0 8px; }
+    .how-it-works-heading { margin:0 0 5px; color:var(--primary); font-size:20px; font-weight:800; letter-spacing:-.5px; }
+    .how-it-works-intro { margin:0 0 16px; color:var(--muted); font-size:13px; line-height:1.5; }
+    .steps-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .step-card { padding:17px; border:1px solid var(--border); border-radius:16px; background:#fff; }
+    .step-number { width:30px; height:30px; display:grid; place-items:center; margin-bottom:12px; border-radius:10px; background:#eff6ff; color:var(--accent); font-size:13px; font-weight:800; }
+    .step-card h3 { margin:0 0 5px; font-size:14px; color:var(--primary); }
+    .step-card p { margin:0; color:var(--muted); font-size:12px; line-height:1.55; }
+    @media (max-width:620px) { .hero { padding:20px 17px; } .steps-grid { grid-template-columns:1fr; } .step-card { display:grid; grid-template-columns:30px 1fr; column-gap:12px; align-items:start; } .step-number { grid-row:span 2; margin:0; } .step-card h3 { margin-top:1px; } }
   
 </style>
 <script src="i18n.js" defer></script>
@@ -120,13 +150,19 @@
       <i class="ph ph-calendar-check" aria-hidden="true" style="font-size:24px; color: var(--accent);"></i>
       BOOK.NOW
     </div>
+    <a href="partners.html" class="top-nav-cta">List your business</a>
   </div>
 
   <main class="container">
     <div class="hero">
-      <div class="hero-badge"><i class="ph ph-sparkle" aria-hidden="true"></i> Verified Local Vendors</div>
-      <h1>Explore Local Spots</h1>
-      <p>Find and book barbershops, beauty salons, and braai spots near you.</p>
+      <div class="hero-badge"><i class="ph ph-sparkle" aria-hidden="true"></i> Discover local businesses</div>
+      <h1>Find your spot. Book your time.</h1>
+      <p>Discover barbershops, beauty salons and shisanyama spots across South Africa. Choose a business, check its services and book a time that works for you.</p>
+      <div class="hero-points" aria-label="Booking benefits">
+        <span><i class="ph ph-check-circle" aria-hidden="true"></i> No customer app needed</span>
+        <span><i class="ph ph-check-circle" aria-hidden="true"></i> Book directly with the business</span>
+        <span><i class="ph ph-check-circle" aria-hidden="true"></i> Pay the business directly</span>
+      </div>
 
       <div class="search-box">
         <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
@@ -151,6 +187,7 @@
       <button class="open-chip" id="open-now-chip" type="button" aria-pressed="false">Open now</button>
     </div>
 
+    <a class="saved-shops-shortcut" href="#saved-shops"><i class="ph ph-heart" aria-hidden="true"></i> View your saved shops</a>
     <h2 class="saved-shops-heading" id="saved-shops-heading">Your saved shops</h2>
     <div id="store-grid" class="store-grid" role="region" aria-label="Available stores">
       <noscript><div class="empty-box">Enable JavaScript to browse and book available shops.</div></noscript>
@@ -160,12 +197,22 @@
       <button id="load-more" type="button" class="open-chip">Load more shops</button>
     </div>
 
+    <section class="how-it-works" aria-labelledby="how-it-works-title">
+      <h2 class="how-it-works-heading" id="how-it-works-title">Booking is simple</h2>
+      <p class="how-it-works-intro">A straightforward way to arrange your next visit with a local business.</p>
+      <div class="steps-grid">
+        <article class="step-card"><span class="step-number" aria-hidden="true">1</span><h3>Find a business</h3><p>Search by name, service, category or area and explore the shop details.</p></article>
+        <article class="step-card"><span class="step-number" aria-hidden="true">2</span><h3>Choose and book</h3><p>Select the service and an available time, then follow the booking steps.</p></article>
+        <article class="step-card"><span class="step-number" aria-hidden="true">3</span><h3>Visit the shop</h3><p>Keep your booking reference and arrive at the time you selected.</p></article>
+      </div>
+    </section>
+
     <div class="list-cta">
       <div>
-        <h2>Own a barbershop, salon or shisanyama?</h2>
-        <p>Get bookings online and keep 100% of what customers pay.</p>
+        <h2>Run a barbershop, salon or shisanyama?</h2>
+        <p>Manage bookings online. Keep 100% of what customers pay — no commission.</p>
       </div>
-      <a href="partners.html" class="btn-list">List your business</a>
+      <a href="partners.html" class="btn-list">Register your business</a>
     </div>
   </main>
 
@@ -375,7 +422,49 @@
       const box = document.createElement("div");
       box.className = "empty-box";
       box.textContent = text;
-      $("store-grid").replaceChildren(box);
+      const grid = $("store-grid");
+      grid.setAttribute("aria-busy", "false");
+      grid.replaceChildren(box);
+    }
+
+    function showLoadingSkeletons() {
+      const grid = $("store-grid");
+      grid.setAttribute("aria-busy", "true");
+      const cards = Array.from({ length: 4 }, () => {
+        const card = document.createElement("div");
+        card.className = "skeleton-card";
+        card.setAttribute("aria-hidden", "true");
+        ["skeleton-circle", "skeleton-title", "skeleton-meta", "skeleton-button"].forEach(className => {
+          const item = document.createElement("div");
+          item.className = "skeleton " + className;
+          card.appendChild(item);
+        });
+        return card;
+      });
+      grid.replaceChildren(...cards);
+      $("marketplace-status").textContent = "Loading available shops...";
+    }
+
+    function showNoShopsState() {
+      const box = document.createElement("div");
+      box.className = "empty-box empty-marketplace";
+      const mark = document.createElement("div");
+      mark.className = "empty-marketplace-icon";
+      const icon = document.createElement("i");
+      icon.className = "ph ph-storefront";
+      icon.setAttribute("aria-hidden", "true");
+      mark.appendChild(icon);
+      const title = document.createElement("h3");
+      title.textContent = "We're getting local businesses on board";
+      const copy = document.createElement("p");
+      copy.textContent = "There aren't any shops listed just yet. Check back soon, or tell a barbershop, salon or shisanyama you know about BOOK.NOW.";
+      const link = document.createElement("a");
+      link.href = "partners.html";
+      link.textContent = "Register a business";
+      box.append(mark, title, copy, link);
+      const grid = $("store-grid");
+      grid.setAttribute("aria-busy", "false");
+      grid.replaceChildren(box);
     }
 
     async function loadMarketplace(silent = false, append = false) {
@@ -385,7 +474,7 @@
       marketplaceBusy = true;
       if (!append) lastRefreshAttemptAt = attemptedAt;
       updateLoadMore(lastVisibleCount);
-      if (!silent && !append) showMessage("Loading available stores...");
+      if (!silent && !append) showLoadingSkeletons();
 
       if (!window.supabase || !db) {
         showMessage("Couldn't connect. Check your internet and refresh the page.");
@@ -460,6 +549,7 @@
     function renderStores(stores, openCache) {
       lastVisibleCount = stores.length;
       const container = $("store-grid");
+      container.setAttribute("aria-busy", "false");
       const signature = JSON.stringify(stores.map(s => [
         s.id, s.store_name, s.category, s.area, s.store_image_url,
         s.opening_time, s.closing_time, s.manual_status,
@@ -474,13 +564,15 @@
       lastRenderedSignature = signature;
 
       if (stores.length === 0) {
-        showMessage(savedOnly && favoriteStoreIds.size === 0
-          ? "You haven't saved any shops yet. Tap the heart on a shop to add it here."
-          : savedOnly
-            ? "Your saved shops are currently unavailable or no longer listed."
-            : allStores.length === 0
-              ? "No shops are listed yet. Check back soon."
+        if (!savedOnly && allStores.length === 0) {
+          showNoShopsState();
+        } else {
+          showMessage(savedOnly && favoriteStoreIds.size === 0
+            ? "You haven't saved any shops yet. Tap the heart on a shop to add it here."
+            : savedOnly
+              ? "Your saved shops are currently unavailable or no longer listed."
               : "No shops match your search. Try a different word or category.");
+        }
         updateLoadMore(stores.length);
         return;
       }
