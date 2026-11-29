@@ -162,6 +162,7 @@
       ".bn-reaction.mine{border-color:#8bb8fa;background:#eaf2ff;color:#1459b8}",
       ".bn-msg-menu{display:flex;align-items:center;gap:7px;padding:5px 7px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 3px 12px rgba(15,35,70,.14);width:max-content;max-width:100%}",
       ".bn-msg-menu[hidden]{display:none!important}",
+      ".bn-deleted{margin:0;color:inherit;opacity:.72;font-style:italic;font-size:13px}",
       ".bn-msg-menu button{display:grid;place-items:center;border:0;background:transparent;color:#26364d;padding:4px;border-radius:10px;font-size:19px}",
       ".bn-msg-menu button:active{background:#edf2f8}",
       ".bn-msg-menu .bn-menu-delete{display:flex;align-items:center;gap:5px;padding:5px 8px;border-left:1px solid #e5eaf1;color:#b42318;font-size:12px;font-weight:700}",
@@ -581,6 +582,7 @@
     }
     function renderBubble(m, bubble) {
       bubble.replaceChildren();
+      bubble.setAttribute("data-deleted", m.deleted_for_everyone_at ? "1" : "0");
       if (m.deleted_for_everyone_at) {
         bubble.appendChild(el("p", "bn-deleted", "This message was deleted"));
       } else {
@@ -632,7 +634,11 @@
         var dx = e.changedTouches[0].clientX - touchStart.x;
         var dy = e.changedTouches[0].clientY - touchStart.y;
         touchStart = null;
-        if (!longPressed && dx > 56 && Math.abs(dy) < 48) { suppressClick = true; setReply(wrap._m); }
+        if (!longPressed && dx > 56 && Math.abs(dy) < 48) {
+          suppressClick = true;
+          setTimeout(function () { suppressClick = false; }, 700);
+          setReply(wrap._m);
+        }
         longPressed = false;
       }, { passive: true });
       wrap.addEventListener("touchcancel", function () { clearLongPress(); touchStart = null; longPressed = false; }, { passive: true });
@@ -648,7 +654,16 @@
       e._m = m;
       e.classList.toggle("failed", m._state === "failed");
       var bubble = e.querySelector(".bn-bubble");
-      if (bubble) renderBubble(m, bubble);
+      if (bubble) {
+        var deletedState = m.deleted_for_everyone_at ? "1" : "0";
+        if (bubble.getAttribute("data-deleted") !== deletedState) renderBubble(m, bubble);
+        else {
+          var oldTick = bubble.querySelector(".bn-tick");
+          if (oldTick) oldTick.replaceWith(tickEl(m));
+          var stamp = bubble.querySelector(".bn-time");
+          if (stamp) stamp.textContent = m._state === "failed" ? "Not sent · tap to retry" : time(m.created_at);
+        }
+      }
       renderMessageExtras(m, e);
     }
     var ts = function (m) { return Date.parse(m.created_at) || 0; };
