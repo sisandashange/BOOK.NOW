@@ -203,8 +203,8 @@ function chatDay(v){const d=new Date(v);return d.getFullYear()+"-"+d.getMonth()+
         await renderMessages();
         status("Message sent.");
       } catch (error) {
-        if(uploadedPath) await db.storage.from(BUCKET).remove([uploadedPath]);
-        if(pendingBubble){pendingBubble.classList.remove("bn-chat-pending");pendingBubble.classList.add("bn-chat-failed");pendingBubble.appendChild(node("div","bn-chat-meta","Not sent · "+(error.message||"Network error")));const retry=node("button","bn-chat-btn secondary","Retry");retry.type="button";retry.addEventListener("click",sendMessage);pendingBubble.appendChild(retry);}
+        if(uploadedPath) await db.storage.from(BUCKET).remove([uploadedPath]).catch(()=>{});
+        if(pendingBubble){pendingBubble.classList.remove("bn-chat-pending");pendingBubble.classList.add("bn-chat-failed");pendingBubble.appendChild(node("div","bn-chat-meta","Not sent · "+(error.message||"Network error")));const retry=node("button","bn-chat-btn secondary","Retry");retry.type="button";retry.addEventListener("click",()=>{pendingBubble.remove();pendingBubble=null;sendMessage();});pendingBubble.appendChild(retry);}
         status(error.message || "Message could not be sent. Please try again.", true);
       } finally {
         sending = false;
