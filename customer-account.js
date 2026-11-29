@@ -268,12 +268,21 @@
       await renderBookings();
     }
     document.querySelectorAll("[data-auth-tab]").forEach(btn=>btn.addEventListener("click",()=>{
-      document.querySelectorAll("[data-auth-tab]").forEach(x=>x.classList.toggle("active",x===btn));
+      document.querySelectorAll("[data-auth-tab]").forEach(x=>{
+        const active=x===btn;
+        x.classList.toggle("active",active);
+        x.setAttribute("aria-selected",String(active));
+      });
       const signup=btn.dataset.authTab==="signup";
       $("signup-name-wrap").hidden=!signup;
-      $("auth-submit").textContent=signup?"Create account":"Sign in";
+      $("auth-heading").textContent=signup?"Create your account":"Welcome back";
+      $("auth-description").textContent=signup?"Set up your free customer account and keep your bookings organised.":"Sign in to manage your bookings and keep everything organised.";
+      $("auth-submit").innerHTML=signup?'Create account <i class="ph ph-arrow-right" aria-hidden="true"></i>':'Sign in <i class="ph ph-arrow-right" aria-hidden="true"></i>';
       $("auth-submit").dataset.idleText=signup?"Create account":"Sign in";
+      $("auth-password").autocomplete=signup?"new-password":"current-password";
+      $("auth-password").placeholder=signup?"Create a password (8 characters minimum)":"Enter your password";
       $("auth-forgot").hidden=signup;
+      $("auth-terms").textContent=signup?"Your account is free. You can also continue booking as a guest.":"Your account keeps your booking history together. No account? You can book as a guest.";
       setMessage("");
     }));
     $("customer-auth-form").addEventListener("submit",async event=>{
