@@ -1011,8 +1011,9 @@
         const searchInput = $("store-item-search");
         const applyItemSearch = () => {
           const query = String(searchInput && searchInput.value || "").trim().toLocaleLowerCase();
+          const currentCards = Array.from(menuBox.querySelectorAll(".menu-card"));
           let visibleCount = 0;
-          cards.forEach(card => {
+          currentCards.forEach(card => {
             const matches = !query || card.dataset.itemName.includes(query);
             card.hidden = !matches;
             if (matches) visibleCount++;
