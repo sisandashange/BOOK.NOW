@@ -379,6 +379,32 @@
     const money = v => "R" + Number(v || 0).toFixed(2);
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
 
+    function getReportDeviceId() {
+      const key = "booknow_report_device_id_v1";
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      try {
+        let id = localStorage.getItem(key);
+        if (!uuidPattern.test(id || "")) {
+          const cryptoApi = window.crypto;
+          if (!cryptoApi || !cryptoApi.getRandomValues) throw new Error("Secure browser storage is unavailable.");
+          if (typeof cryptoApi.randomUUID === "function") {
+            id = cryptoApi.randomUUID();
+          } else {
+            const bytes = new Uint8Array(16);
+            cryptoApi.getRandomValues(bytes);
+            bytes[6] = (bytes[6] & 0x0f) | 0x40;
+            bytes[8] = (bytes[8] & 0x3f) | 0x80;
+            const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+            id = hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+          }
+          localStorage.setItem(key, id);
+        }
+        return id;
+      } catch (error) {
+        throw new Error("Your browser storage is unavailable. Please enable site storage and try again.");
+      }
+    }
+
     function normalizeCategory(raw) {
       const c = (raw || "").toLowerCase();
       if (c.includes("barber")) return "BARBER";
@@ -1256,7 +1282,8 @@
       const btn = $("report-submit");
       btn.disabled = true; btn.textContent = "Sending...";
       try {
-        const { data, error } = await db.rpc("report_shop", { p_store_id: storeData.id, p_reason: reason, p_details: $("report-details").value, p_contact: $("report-contact").value });
+        const deviceId = getReportDeviceId();
+        const { data, error } = await db.rpc("report_shop", { p_store_id: storeData.id, p_reason: reason, p_details: $("report-details").value, p_contact: $("report-contact").value, p_device_id: deviceId });
         if (error) throw error;
         if (!data || data.success === false) { err.textContent = (data && data.message) || "We couldn't send your report."; return; }
         $("report-form").style.display = "none";
