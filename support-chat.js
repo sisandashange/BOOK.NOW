@@ -126,6 +126,7 @@
       ".bn-chat{position:relative;display:flex;flex-direction:column;height:min(720px,76vh);min-height:480px;background:#f7f8fa;border:1px solid #e0e6ef;border-radius:20px;overflow:hidden;color:#172033}",
       ".bn-chat button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}",
       ".bn-chat [hidden]{display:none!important}",
+      ".bn-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}",
       ".bn-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border-bottom:1px solid #e6ebf2;flex:0 0 auto}",
       ".bn-back{display:none;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:#344258;margin-left:-6px}",
       ".bn-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:#e6f0ff;color:#1769e0;font-weight:800;font-size:13px}",
@@ -275,6 +276,7 @@
     var msgs = new Map(), els = new Map(), urls = new Map();
     var hiddenMessageIds = new Set(), oldestCursor = null;
     var replyTo = null, reactionBusy = new Set();
+    var sendLocked = false;
     var REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
     addStyles();
@@ -286,6 +288,7 @@
           '<div class="bn-avatar" data-avatar></div>' +
           '<div class="bn-head-text"><strong data-title></strong><span data-sub></span></div>' +
           '<span class="bn-conn off" data-conn><i></i><b>Connecting…</b></span></div>' +
+        '<div class="bn-sr-only" data-live aria-live="polite" aria-atomic="true"></div>' +
         '<div class="bn-body"><div class="bn-scroll" data-scroll>' +
           '<div class="bn-more" data-more hidden><button type="button" data-more-btn>Load earlier messages</button></div>' +
           '<div data-list></div>' +
@@ -323,9 +326,29 @@
       statusEl.hidden = !text;
       if (text) statusTimer = setTimeout(function () { statusEl.hidden = true; }, 5000);
     }
+    function announce(message) {
+      var live = q("[data-live]");
+      if (!live) return;
+      live.textContent = "";
+      requestAnimationFrame(function () { live.textContent = message; });
+    }
     function setConn(ok) {
       connEl.className = "bn-conn" + (ok ? "" : " off");
-      connEl.lastChild.textContent = ok ? "Live" : "Reconnecting…";
+      connEl.lastChild.textContent = ok ? "Live" : "Offline — retrying…";
+      connEl.setAttribute("title", ok
+        ? "Connected — new messages appear live"
+        : "Connection lost. Messages will sync when you are back online.");
+      var offlineText = "You are offline. Messages will send when the connection returns.";
+      if (!ok) {
+        clearTimeout(statusTimer);
+        statusEl.textContent = offlineText;
+        statusEl.className = "bn-status";
+        statusEl.hidden = false;
+      } else if (statusEl.textContent === offlineText) {
+        clearTimeout(statusTimer);
+        statusEl.hidden = true;
+        statusEl.textContent = "";
+      }
     }
 
     /* signed urls */
@@ -527,25 +550,59 @@
     }
     function showDeleteOptions(m) {
       if (!m || !m.id || m.deleted_for_everyone_at) return;
+      var previouslyFocused = document.activeElement;
       var overlay = el("div", "bn-delete-overlay");
       var dialog = el("div", "bn-delete-dialog");
-      dialog.setAttribute("role", "dialog"); dialog.setAttribute("aria-modal", "true");
-      dialog.append(el("strong", "", "Delete message?"),
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      dialog.setAttribute("aria-labelledby", "bn-del-title");
+      var title = el("strong", "", "Delete message?");
+      title.id = "bn-del-title";
+      dialog.append(title,
         el("p", "", "Choose whether to remove this message only from your chat or from the shared conversation."));
       var options = el("div", "bn-delete-options");
-      var forYou = el("button", "", "Delete for you"); forYou.type = "button";
-      forYou.addEventListener("click", function () { overlay.remove(); deleteForYou(m); });
+      var forYou = el("button", "", "Delete for you");
+      forYou.type = "button";
+      forYou.addEventListener("click", function () { close(); deleteForYou(m); });
       options.appendChild(forYou);
       if (m.sender_id === user.id) {
-        var everyone = el("button", "danger", "Delete for everyone"); everyone.type = "button";
-        everyone.addEventListener("click", function () { overlay.remove(); deleteForEveryone(m); });
+        var everyone = el("button", "danger", "Delete for everyone");
+        everyone.type = "button";
+        everyone.addEventListener("click", function () { close(); deleteForEveryone(m); });
         options.appendChild(everyone);
       }
-      var cancel = el("button", "cancel", "Cancel"); cancel.type = "button";
-      cancel.addEventListener("click", function () { overlay.remove(); });
-      options.appendChild(cancel); dialog.appendChild(options); overlay.appendChild(dialog);
-      overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.remove(); });
+      var cancel = el("button", "cancel", "Cancel");
+      cancel.type = "button";
+      cancel.addEventListener("click", close);
+      options.appendChild(cancel);
+      dialog.appendChild(options);
+      overlay.appendChild(dialog);
+      function focusables() {
+        return Array.prototype.slice.call(dialog.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        )).filter(function (n) { return !n.disabled && n.offsetParent !== null; });
+      }
+      function close() {
+        overlay.remove();
+        document.removeEventListener("keydown", onKey);
+        if (previouslyFocused && previouslyFocused.focus) previouslyFocused.focus();
+      }
+      function onKey(e) {
+        if (e.key === "Escape") { e.preventDefault(); close(); return; }
+        if (e.key !== "Tab") return;
+        var list = focusables();
+        if (!list.length) return;
+        var first = list[0], last = list[list.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      }
+      overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+      document.addEventListener("keydown", onKey);
       document.body.appendChild(overlay);
+      (focusables()[0] || cancel).focus();
     }
     function removeLocalMessage(m) {
       var key = keyOf(m), node = els.get(key);
@@ -574,8 +631,10 @@
         Object.assign(m, r.data);
         if (m.attachment_path) {
           var removed = await db.storage.from(BUCKET).remove([m.attachment_path]);
-          if (removed.error) flash("Message deleted, but its attachment could not be removed.", true);
-          else urls.delete(m.attachment_path);
+          if (removed.error) {
+            console.warn("support-chat: attachment left after delete", m.attachment_path, removed.error);
+            flash("Message deleted, but its attachment could not be removed.", true);
+          } else urls.delete(m.attachment_path);
         }
         refresh(m);
       } catch (e) { flash((e && e.message) || "Could not delete this message for everyone.", true); }
@@ -879,16 +938,50 @@
     }
 
     /* realtime */
+    function findTempMatch(row) {
+      if (!row || row.sender_id !== user.id) return null;
+      var clientKey = row.client_key ? String(row.client_key) : null;
+      var candidates = Array.from(msgs.values()).filter(function (m) {
+        return m._state === "sending" && !m.id && m.sender_id === user.id;
+      });
+      if (clientKey) {
+        var byKey = candidates.find(function (m) { return m.key === clientKey; });
+        if (byKey) return byKey;
+      }
+      var rowTime = Date.parse(row.created_at) || 0;
+      return candidates.find(function (m) {
+        return m.message_type === row.message_type
+          && String(m.body || "") === String(row.body || "")
+          && String(m.attachment_name || "") === String(row.attachment_name || "")
+          && Math.abs((Date.parse(m.created_at) || 0) - rowTime) < 120000;
+      }) || null;
+    }
     async function onInsert(row) {
-      if (!row || msgs.has(row.id)) return;
+      if (!row) return;
+      if (msgs.has(row.id)) {
+        var existing = msgs.get(row.id);
+        Object.assign(existing, row, { _state: "sent" });
+        refresh(existing);
+        return;
+      }
+      var temp = findTempMatch(row);
+      if (temp) { swap(temp, row); return; }
       var mine = row.sender_id === user.id;
-      if (mine && Array.from(msgs.values()).some(function (m) { return m._state === "sending"; })) return;
       var stick = atBottom;
       await hydrateReplies([row]);
-      upsert(row); await refreshReactions(false); decorate();
+      upsert(row);
+      await refreshReactions(false);
+      decorate();
       if (!mine) {
         needsRead = true;
-        if (stick && !document.hidden) { scrollBottom(); maybeMarkRead(); } else { unseen++; showJump(); }
+        if (stick && !document.hidden) {
+          scrollBottom();
+          maybeMarkRead();
+        } else {
+          unseen++;
+          showJump();
+        }
+        announce("New message");
       } else if (stick) scrollBottom();
     }
     function onUpdate(row) {
@@ -928,8 +1021,11 @@
       return true;
     }
     function submit(text, file) {
-      if (!user || (!text && !file)) return;
+      if (!user) { flash("Still loading the chat. Try again in a moment.", true); return; }
+      if (sendLocked || (!text && !file)) return;
       if (file && !validate(file)) return;
+      sendLocked = true;
+      updateAction();
       var m = {
         key: "tmp-" + uuid(), id: null, conversation_id: cid, sender_id: user.id, sender_role: role,
         message_type: kindOf(file), body: text || null,
@@ -938,7 +1034,10 @@
       };
       clearComposer();
       upsert(m); decorate(); scrollBottom();
-      deliver(m);
+      deliver(m).finally(function () {
+        sendLocked = false;
+        updateAction();
+      });
     }
     async function deliver(m) {
       m._state = "sending"; refresh(m);
@@ -964,20 +1063,41 @@
     }
     function swap(m, row) {
       var oldKey = m.key, e = els.get(oldKey);
-      msgs.delete(oldKey); els.delete(oldKey);
-      if (msgs.has(row.id)) { if (e) e.remove(); decorate(); return; }
+      var existing = msgs.get(row.id);
+      if (existing && existing !== m) {
+        msgs.delete(oldKey);
+        els.delete(oldKey);
+        if (e) e.remove();
+        Object.assign(existing, row, { _state: "sent", _file: null });
+        refresh(existing);
+        decorate();
+        return;
+      }
+      msgs.delete(oldKey);
+      els.delete(oldKey);
       Object.assign(m, row, { _state: "sent", _file: null });
-      msgs.set(row.id, m); els.set(row.id, e);
-      if (e) { e.remove(); place(e, m); }
-      refresh(m); decorate();
+      msgs.set(row.id, m);
+      if (e) {
+        els.set(row.id, e);
+        e.remove();
+        place(e, m);
+      } else if (!els.has(row.id)) {
+        var node = build(m);
+        els.set(row.id, node);
+        place(node, m);
+      }
+      refresh(m);
+      decorate();
     }
 
     /* composer */
     function hasContent() { return !!(ta.value.trim() || pendingFile); }
     function updateAction() {
       var send = hasContent();
+      actionBtn.disabled = sendLocked;
       actionBtn.innerHTML = svg(send ? "send" : "mic");
-      actionBtn.setAttribute("aria-label", send ? "Send message" : "Record a voice note");
+      actionBtn.setAttribute("aria-label",
+        sendLocked ? "Sending…" : (send ? "Send message" : "Record a voice note"));
     }
     function autosize() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 120) + "px"; }
     function clearComposer() {
@@ -1039,6 +1159,7 @@
       stream = null; recorder = null; recUI(false);
     }
     async function startRec() {
+      if (!user) { flash("Still loading the chat. Try again in a moment.", true); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
         flash("Voice notes are not supported here. Use the paperclip to attach an audio file.", true); return;
       }
@@ -1148,6 +1269,14 @@
     if (viewport) { viewport.addEventListener("resize", syncViewport); viewport.addEventListener("scroll", syncViewport); }
     window.addEventListener("resize", syncViewport);
 
+    function previewLabel(c) {
+      var p = c.last_message_preview || "";
+      if (!p) return "No messages yet";
+      if (/^photo/i.test(p) || p === "Photo attachment") return "Photo";
+      if (/^voice/i.test(p) || p === "Voice note") return "Voice note";
+      if (/^document/i.test(p) || p === "Document attachment") return "Document";
+      return p;
+    }
     async function loadInbox() {
       if (destroyed) return;
       var r = await db.from("support_conversations")
@@ -1165,7 +1294,7 @@
         b.append(el("div", "bn-avatar", name.trim().charAt(0).toUpperCase()));
         var body = el("div", "bn-inbox-body");
         var r1 = el("div", "bn-inbox-row"); r1.append(el("strong", "", name), el("small", "", shortStamp(c.last_message_at)));
-        var r2 = el("div", "bn-inbox-row"); r2.append(el("span", "", ({ "Photo attachment": "Photo", "Document attachment": "Document" })[c.last_message_preview] || c.last_message_preview || "No messages yet"));
+        var r2 = el("div", "bn-inbox-row"); r2.append(el("span", "", previewLabel(c)));
         if (unread) r2.appendChild(el("b", "bn-badge", unread > 99 ? "99+" : String(unread)));
         body.append(r1, r2); b.appendChild(body);
         b.addEventListener("click", function () { openConversation(c.id, name); });
