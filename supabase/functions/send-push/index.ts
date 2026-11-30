@@ -109,6 +109,26 @@ Deno.serve(async (req) => {
       title = "Shop reported";
       text = `${clean(store?.store_name, 50) || "A shop"}: ${REPORT_REASONS[String(body.reason)] ?? "other"}`;
       url = "founder.html";
+    } else if (kind === "founder_booking_new") {
+      const { data: store } = await admin.from("stores").select("store_name").eq("id", body.store_id).maybeSingle();
+      ownerId = cfg.founder_user_id ?? null;
+      title = "New platform booking";
+      text = `${clean(store?.store_name, 50) || "A shop"} · ${who} · ${whenAppointment(body.appointment_at as string | null, body.booking_date as string, body.booking_time as string)}${guests}`;
+      url = "founder.html";
+    } else if (kind === "founder_shop_registered") {
+      const { data: store } = await admin.from("stores").select("store_name").eq("id", body.store_id).maybeSingle();
+      ownerId = cfg.founder_user_id ?? null;
+      title = "New shop registered";
+      text = `${clean(store?.store_name, 50) || "A shop"} has registered on BOOK.NOW.`;
+      url = "founder.html";
+    } else if (kind === "founder_support_message") {
+      const { data: conversation } = await admin.from("support_conversations").select("store_id").eq("id", body.conversation_id).maybeSingle();
+      if (!conversation?.store_id) return json({ sent: 0, note: "No support conversation" });
+      const { data: store } = await admin.from("stores").select("store_name").eq("id", conversation.store_id).maybeSingle();
+      ownerId = cfg.founder_user_id ?? null;
+      title = "New shop support message";
+      text = `${clean(store?.store_name, 50) || "A shop"} sent a support message.`;
+      url = "founder.html";
     } else if (kind === "customer_confirmed" || kind === "customer_reminder" || kind === "customer_completed") {
       // Details come from the database, not from the request
       const { data: bk } = await admin.from("bookings")
@@ -183,7 +203,7 @@ Deno.serve(async (req) => {
     let onesignalError: string | null = null;
     const onesignalAppId = Deno.env.get("ONESIGNAL_APP_ID");
     const onesignalRestKey = Deno.env.get("ONESIGNAL_REST_API_KEY");
-    const vendorKinds = ["booking_new", "booking_cancelled", "booking_moved", "payment_proof", "shop_report", "test"];
+    const vendorKinds = ["booking_new", "booking_cancelled", "booking_moved", "payment_proof", "shop_report", "founder_booking_new", "founder_shop_registered", "founder_support_message", "test"];
     if (ownerId && vendorKinds.includes(kind) && onesignalAppId && onesignalRestKey) {
       try {
         const osResponse = await fetch("https://api.onesignal.com/notifications", {
