@@ -39,6 +39,7 @@ end;
 $$;
 
 \ir ../migrations/20261130110000_founder_platform_push_notifications.sql
+\ir ../migrations/20261130120000_partner_support_message_push.sql
 
 insert into public.push_config(key, value) values
   ('shared_secret', 'test-secret'),
