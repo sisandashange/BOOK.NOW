@@ -1,0 +1,53 @@
+name: Founder notification regression tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/20261130110000_founder_platform_push_notifications.sql"
+      - "supabase/functions/send-push/index.ts"
+      - "supabase/tests/founder_notifications_ci.sql"
+      - ".github/workflows/founder-notifications-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/20261130110000_founder_platform_push_notifications.sql"
+      - "supabase/functions/send-push/index.ts"
+      - "supabase/tests/founder_notifications_ci.sql"
+      - ".github/workflows/founder-notifications-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  founder-notifications:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: booknow_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d booknow_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Test Founder notification triggers and recipient isolation
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql "postgresql://postgres@localhost:5432/booknow_ci" \
+            --set ON_ERROR_STOP=1 \
+            --file supabase/tests/founder_notifications_ci.sql
+      - name: Parse send-push Edge Function TypeScript
+        run: npx --yes esbuild@0.25.0 supabase/functions/send-push/index.ts --bundle --format=esm --external:jsr:* --external:npm:* --outfile=/tmp/send-push.js
