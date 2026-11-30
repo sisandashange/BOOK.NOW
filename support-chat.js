@@ -179,7 +179,7 @@
       ".bn-replying b{font-size:11px;color:#1769e0}",
       ".bn-replying span{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
       ".bn-replying button{border:0;background:transparent;color:#68778d;padding:4px}",
-      ".bn-text{margin:0;white-space:pre-wrap;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}.bn-bubble,.bn-bubble *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}.bn-text a{color:inherit;text-decoration:underline}",
+      ".bn-text{margin:0;white-space:pre-wrap;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.bn-bubble,.bn-msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.bn-text a{color:inherit;text-decoration:underline}",
       ".bn-meta{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:2px;font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}",
       ".bn-msg.mine .bn-meta{color:#fff}.bn-msg.theirs .bn-meta{color:#667085;opacity:1}",
       ".bn-tick{display:inline-flex}.bn-tick.read{color:#9fe6ff}",
@@ -604,31 +604,48 @@
       wrap._m = m;
       renderMessageExtras(m, wrap);
       var suppressClick = false, touchStart = null, swipeActive = false;
+      var longPressTimer = null, longPressed = false;
+      function cancelLongPress() {
+        if (longPressTimer) clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
       function resetSwipe() {
         swipeActive = false;
         wrap.style.transition = "transform 180ms ease-out";
         wrap.style.transform = "";
       }
-      function hasTextSelection() {
-        var selection = window.getSelection && window.getSelection();
-        return !!(selection && !selection.isCollapsed && String(selection).length);
-      }
       wrap.addEventListener("click", function () {
-        if (suppressClick) { suppressClick = false; return; }
+        if (suppressClick || longPressed) { suppressClick = false; longPressed = false; return; }
         if (wrap._m._state === "failed") deliver(wrap._m);
         else closeMessageMenus();
       });
+      wrap.addEventListener("contextmenu", function (e) {
+        if (e.target.closest("button,a,.bn-photo,.bn-wave")) return;
+        e.preventDefault();
+        suppressClick = true;
+        showMessageMenu(wrap._m, wrap);
+      });
       wrap.addEventListener("touchstart", function (e) {
         if (!e.touches || e.touches.length !== 1 || e.target.closest("button,a,.bn-photo,.bn-wave")) {
-          touchStart = null; return;
+          cancelLongPress(); touchStart = null; return;
         }
         touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
         swipeActive = false;
+        longPressed = false;
+        cancelLongPress();
+        longPressTimer = setTimeout(function () {
+          longPressTimer = null;
+          longPressed = true;
+          suppressClick = true;
+          showMessageMenu(wrap._m, wrap);
+        }, 520);
       }, { passive: true });
       wrap.addEventListener("touchmove", function (e) {
-        if (!touchStart || !e.touches || !e.touches.length || hasTextSelection()) return;
+        if (!touchStart || !e.touches || !e.touches.length) return;
         var dx = e.touches[0].clientX - touchStart.x, dy = e.touches[0].clientY - touchStart.y;
-        // Only a clear rightward drag triggers reply; native text selection stays untouched.
+        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) cancelLongPress();
+        if (longPressed) return;
+        // A clear rightward swipe replies; vertical movement remains normal scrolling.
         if (dx > 12 && dx > Math.abs(dy)) {
           swipeActive = true;
           wrap.style.transition = "none";
@@ -639,6 +656,12 @@
         }
       }, { passive: true });
       wrap.addEventListener("touchend", function (e) {
+        cancelLongPress();
+        if (longPressed) {
+          resetSwipe(); touchStart = null;
+          setTimeout(function () { suppressClick = false; }, 700);
+          return;
+        }
         if (!touchStart || !e.changedTouches || !e.changedTouches.length) {
           resetSwipe(); touchStart = null; return;
         }
@@ -646,14 +669,14 @@
         var dy = e.changedTouches[0].clientY - touchStart.y;
         touchStart = null;
         resetSwipe();
-        if (!hasTextSelection() && dx > 56 && Math.abs(dy) < 48) {
+        if (dx > 56 && Math.abs(dy) < 48) {
           suppressClick = true;
           setTimeout(function () { suppressClick = false; }, 700);
           setReply(wrap._m);
         }
       }, { passive: true });
       wrap.addEventListener("touchcancel", function () {
-        touchStart = null; resetSwipe();
+        cancelLongPress(); touchStart = null; resetSwipe();
       }, { passive: true });
       return wrap;
     }
