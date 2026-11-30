@@ -1476,7 +1476,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     const toggleAuth = () => {
       isSignUpMode = !isSignUpMode;
       $("auth-heading").textContent = isSignUpMode ? "Register Partner Account" : "Partner Login";
-      $("auth-subheading").textContent = isSignUpMode ? "Create an account to register your shop" : "Access your business dashboard securely";
+      $("auth-subheading").textContent = isSignUpMode ? "Create your partner account in a few steps" : "Manage bookings, services and payouts for your shop";
       $("auth-submit-btn").textContent = isSignUpMode ? "Register Account" : "Sign In";
       $("toggle-auth-btn").textContent = isSignUpMode ? "Already registered? Sign In" : "Need an account? Register as Partner";
       $("auth-password").autocomplete = isSignUpMode ? "new-password" : "current-password";
@@ -2537,6 +2537,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     } catch (err) {
       console.error("Load bookings error:", err);
       setEmpty("orders-list", "Could not load bookings. Refresh the page to try again.");
+      setEmpty("upcoming-list", "Could not load upcoming bookings. Refresh the page to try again.");
       return false;
     } finally {
       bookingLoadBusy = false;
