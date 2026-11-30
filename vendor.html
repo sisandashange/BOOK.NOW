@@ -325,7 +325,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     </section>
 
     <section id="orders-tab">
-      <div class="booking-search"><label for="booking-search-input" style="display:block;font-size:13px;font-weight:700;margin-bottom:7px">Find a customer or booking</label><input id="booking-search-input" type="search" autocomplete="off" placeholder="Search name, phone number or booking reference"><div class="booking-search-hint">Search all bookings for this shop, including previous bookings.</div></div>
+      <div class="booking-search"><label for="booking-search-input" style="display:block;font-size:13px;font-weight:700;margin-bottom:7px">Find a booking</label><input id="booking-search-input" type="search" autocomplete="off" placeholder="Name, phone or payment reference"><div class="booking-search-hint">Search all bookings for this shop, including past ones.</div></div>
       <div id="booking-search-results" class="card-list booking-search-results" style="display:none" aria-live="polite"></div>
       <div id="booking-day-lists">
       <div class="section-head"><h3>Today</h3></div>
@@ -418,7 +418,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
     <section id="settlement-tab" style="display:none">
       <div class="section-head"><h3>Settlement Overview</h3><button class="btn-action btn-confirm" id="refresh-settlement-btn">Refresh</button></div>
-      <div class="finance-disclaimer">Match incoming Instant EFT transfers using the customer's unique payment reference shown on their appointment cards.</div>
+      <div class="finance-disclaimer">Match Instant EFT payments using the customer’s unique reference on each booking card.</div>
       <div class="finance-grid">
         <div class="finance-card"><div class="finance-label">Total Booking Value</div><div class="finance-value" id="ledger-gross">R0.00</div><div class="finance-note">Gross value of completed bookings</div></div>
         <div class="finance-card"><div class="finance-label">Platform Commission</div><div class="finance-value" id="ledger-commission" style="color:var(--success)">R0.00</div><div class="finance-note">0% commission model</div></div>
@@ -459,13 +459,13 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         <button class="btn-primary" id="poster-print-btn"><i class="ph ph-printer"></i> Print / Save PDF</button>
         <button class="btn-primary" id="poster-png-btn" style="background:#475569"><i class="ph ph-image"></i> Save picture</button>
       </div>
-      <p class="small-tip">Print the poster and stick it on your counter or door. Or tap "Save picture" and post it on your WhatsApp status. Customers scan it and book you straight away.</p>
+      <p class="small-tip">Print the poster for your counter, or save the picture and post it on WhatsApp Status. Customers scan and book instantly.</p>
     </section>
 
     <section id="moneystore-tab" style="display:none">
       <div class="section-head"><h3><i class="ph ph-wallet"></i> My Money Store</h3><span class="brand-badge" style="background:#dcfce7;color:#166534">100% Direct Earnings</span></div>
       <div class="finance-grid">
-        <div class="finance-card"><div class="finance-label">Total Shop Earnings</div><div class="finance-value" id="wallet-balance">R0.00</div><div class="finance-note">Directly settled to your account</div></div>
+        <div class="finance-card"><div class="finance-label">Total Shop Earnings</div><div class="finance-value" id="wallet-balance">R0.00</div><div class="finance-note">Settled directly to your bank account</div></div>
         <div class="finance-card"><div class="finance-label">Platform Subscription</div><div class="finance-value" style="color:var(--accent)" id="wallet-subscription-rate">R149.00/mo</div><div class="finance-note" id="wallet-subscription-note">Flat monthly platform access fee</div></div>
       </div>
     </section>
@@ -915,10 +915,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      alert("Invitation sent. The worker must open the email and create their own password.");
+      showToast("Invitation sent. The worker must open the email and create their own password.", "success", 3600);
       await loadStaff();
     } catch (err) {
-      alert("Could not send staff invitation: " + err.message);
+      showToast("Could not send staff invitation: " + err.message, "error", 4000);
     } finally {
       setBtn(button, false, "Create staff login & send invite");
     }
@@ -933,9 +933,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       await loadStaff();
-      alert(active ? "Staff access restored." : "Staff access disabled.");
+      showToast(active ? "Staff access restored." : "Staff access disabled.", "success");
     } catch(err) {
-      alert("Could not update staff access: " + err.message);
+      showToast("Could not update staff access: " + err.message, "error", 4000);
     }
   }
   async function saveStaffService(staffId,serviceId,checked) {
@@ -944,7 +944,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         ? await db.from("staff_services").upsert({staff_id:staffId,service_id:serviceId},{onConflict:"staff_id,service_id"})
         : await db.from("staff_services").delete().eq("staff_id",staffId).eq("service_id",serviceId);
       if(result.error)throw result.error;
-    } catch(err){alert("Could not save service assignment: "+err.message);await loadStaff();}
+    } catch(err){showToast("Could not save service assignment: "+err.message,"error",4000);await loadStaff();}
   }
   async function saveStaffWeek(staffId, rows, button) {
     if (!activeVendor || !staffId || !Array.isArray(rows) || rows.length !== STAFF_DAYS.length) return;
@@ -970,10 +970,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       const { error } = await db.from("staff_working_hours")
         .upsert(schedule, { onConflict: "staff_id,day_of_week" });
       if (error) throw error;
-      alert("Weekly working hours saved.");
+      showToast("Weekly working hours saved.", "success");
       await loadStaff();
     } catch (err) {
-      alert("Could not save weekly working hours: " + err.message);
+      showToast("Could not save weekly working hours: " + err.message, "error", 4000);
     } finally {
       setBtn(button, false, "Save weekly hours");
     }
@@ -994,9 +994,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         if (stillThere) throw new Error("The worker is still attached to this shop. Check that you are signed in as the shop owner, then try again.");
       }
       await loadStaff();
-      alert("Staff member permanently removed from this shop.");
+      showToast("Staff member removed from this shop.", "success");
     } catch(err) {
-      alert("Could not permanently remove staff member: " + (err.message || "Please try again."));
+      showToast("Could not remove staff member: " + (err.message || "Please try again."), "error", 4000);
       setBtn(button,false,"Permanently remove staff member");
     }
   }
@@ -1939,7 +1939,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       await initDashboard(data.id);
       alert("Business registered! Complete your R149 monthly subscription payment to activate your store.");
     } catch (err) {
-      alert("Could not save business: " + err.message);
+      showToast("Could not save business: " + err.message, "error", 4000);
     } finally {
       setBtn(button, false, "Save Business");
     }
@@ -2305,10 +2305,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         if (stillThere) throw new Error("The service is still attached to this shop. Check that you are signed in as the shop owner, then try again.");
       }
       await loadServices();
-      alert("Service permanently deleted. Existing booking history has been preserved.");
+      showToast("Service deleted. Existing booking history has been preserved.", "success", 3500);
     } catch (err) {
       console.error("Delete service error:", err);
-      alert("Could not delete service: " + (err.message || "Please try again."));
+      showToast("Could not delete service: " + (err.message || "Please try again."), "error", 4000);
       if (button) { button.disabled = false; button.textContent = originalText; }
     }
   }
