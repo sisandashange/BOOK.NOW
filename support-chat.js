@@ -658,6 +658,7 @@
       wrap.addEventListener("touchend", function (e) {
         cancelLongPress();
         if (longPressed) {
+          longPressed = false;
           resetSwipe(); touchStart = null;
           setTimeout(function () { suppressClick = false; }, 700);
           return;
