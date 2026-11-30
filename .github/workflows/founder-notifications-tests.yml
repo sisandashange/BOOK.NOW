@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "supabase/migrations/20261130110000_founder_platform_push_notifications.sql"
+      - "supabase/migrations/20261130120000_partner_support_message_push.sql"
       - "supabase/functions/send-push/index.ts"
       - "supabase/tests/founder_notifications_ci.sql"
       - ".github/workflows/founder-notifications-tests.yml"

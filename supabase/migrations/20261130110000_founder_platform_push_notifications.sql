@@ -15,28 +15,22 @@ declare
 begin
   -- Only shop-owner messages should notify Founder; Founder replies must not loop.
   if tg_table_name = 'support_messages' then
+    if new.sender_role <> 'owner' then
+      return new;
+    end if;
+  end if;
+
+  if tg_table_name = 'support_messages' then
     select c.store_id into v_store_id
     from public.support_conversations c
     where c.id = new.conversation_id;
     if v_store_id is null then return new; end if;
-
-    if new.sender_role = 'owner' then
-      v_payload := jsonb_build_object(
-        'kind', 'founder_support_message',
-        'store_id', v_store_id,
-        'conversation_id', new.conversation_id,
-        'message_type', new.message_type
-      );
-    elsif new.sender_role = 'founder' then
-      v_payload := jsonb_build_object(
-        'kind', 'partner_support_message',
-        'store_id', v_store_id,
-        'conversation_id', new.conversation_id,
-        'message_type', new.message_type
-      );
-    else
-      return new;
-    end if;
+    v_payload := jsonb_build_object(
+      'kind', 'founder_support_message',
+      'store_id', v_store_id,
+      'conversation_id', new.conversation_id,
+      'message_type', new.message_type
+    );
   elsif tg_table_name = 'stores' then
     v_payload := jsonb_build_object(
       'kind', 'founder_shop_registered',

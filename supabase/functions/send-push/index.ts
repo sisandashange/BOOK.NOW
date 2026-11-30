@@ -239,11 +239,14 @@ Deno.serve(async (req) => {
           onesignalError = String(osBody.errors?.[0] ?? osBody.message ?? `OneSignal HTTP ${osResponse.status}`).slice(0, 180);
           console.error("OneSignal delivery failed:", onesignalError);
         } else {
-          const recipients = Number(osBody.recipients ?? 0);
-          onesignalSent = Boolean(osBody.id) && recipients > 0;
+          // OneSignal may omit the recipients field from successful create responses.
+          // A returned notification ID is the acceptance signal; only treat an
+          // explicit zero-recipient count as a delivery-target failure.
+          onesignalSent = Boolean(osBody.id);
           if (!osBody.id) {
             onesignalError = String(osBody.errors?.[0] ?? osBody.message ?? "OneSignal returned no notification ID; check whether the external ID has an active subscribed device.").slice(0, 180);
-          } else if (recipients === 0) {
+          } else if (osBody.recipients !== undefined && Number(osBody.recipients) === 0) {
+            onesignalSent = false;
             onesignalError = "OneSignal accepted the request but reports zero subscribed recipients for this external ID.";
           }
         }
