@@ -46,6 +46,17 @@ function whenAppointment(appointmentAt?: string | null, fallbackDate?: string, f
 
 const clean = (s: unknown, max = 60) => String(s ?? "").replace(/[\r\n]+/g, " ").slice(0, max);
 
+function supportMessagePreview(messageType: unknown, messageBody: unknown): string {
+  const body = clean(messageBody, 120).trim();
+  if (body) return body;
+  switch (String(messageType ?? "").toLowerCase()) {
+    case "photo": return "📷 Photo";
+    case "voice": return "🎤 Voice message";
+    case "document": return "📎 Document";
+    default: return "Sent you a message";
+  }
+}
+
 const REPORT_REASONS: Record<string, string> = {
   wrong_info: "wrong information",
   unsafe: "safety concern",
@@ -126,16 +137,16 @@ Deno.serve(async (req) => {
       if (!conversation?.store_id) return json({ sent: 0, note: "No support conversation" });
       const { data: store } = await admin.from("stores").select("store_name").eq("id", conversation.store_id).maybeSingle();
       ownerId = cfg.founder_user_id ?? null;
-      title = "New shop support message";
-      text = `${clean(store?.store_name, 50) || "A shop"} sent a support message.`;
+      title = clean(store?.store_name, 50) || "New shop message";
+      text = supportMessagePreview(body.message_type, body.message_body);
       url = "founder.html";
     } else if (kind === "partner_support_message") {
       const { data: conversation } = await admin.from("support_conversations").select("store_id").eq("id", body.conversation_id).maybeSingle();
       if (!conversation?.store_id) return json({ sent: 0, note: "No support conversation" });
       const { data: store } = await admin.from("stores").select("profile_id").eq("id", conversation.store_id).maybeSingle();
       ownerId = store?.profile_id ?? null;
-      title = "New BOOK.NOW support message";
-      text = "You have a new message from BOOK.NOW support.";
+      title = "BOOK.NOW Support";
+      text = supportMessagePreview(body.message_type, body.message_body);
       url = "vendor.html";
     } else if (kind === "customer_confirmed" || kind === "customer_reminder" || kind === "customer_completed") {
       // Details come from the database, not from the request
