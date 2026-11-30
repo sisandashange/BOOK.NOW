@@ -1043,7 +1043,11 @@
         flash("Voice notes are not supported here. Use the paperclip to attach an audio file.", true); return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: {\n          echoCancellation: { ideal: true },\n          noiseSuppression: { ideal: true },\n          autoGainControl: { ideal: true }\n        } });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: {
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true }
+        } });
         var mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); }) || "";
         recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
         parts = []; recSend = false;
