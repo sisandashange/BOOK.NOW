@@ -14,8 +14,10 @@ declare
   v_payload jsonb;
 begin
   -- Only shop-owner messages should notify Founder; Founder replies must not loop.
-  if tg_table_name = 'support_messages' and new.sender_role <> 'owner' then
-    return new;
+  if tg_table_name = 'support_messages' then
+    if new.sender_role <> 'owner' then
+      return new;
+    end if;
   end if;
 
   if tg_table_name = 'support_messages' then
