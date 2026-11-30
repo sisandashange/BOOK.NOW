@@ -129,6 +129,14 @@ Deno.serve(async (req) => {
       title = "New shop support message";
       text = `${clean(store?.store_name, 50) || "A shop"} sent a support message.`;
       url = "founder.html";
+    } else if (kind === "partner_support_message") {
+      const { data: conversation } = await admin.from("support_conversations").select("store_id").eq("id", body.conversation_id).maybeSingle();
+      if (!conversation?.store_id) return json({ sent: 0, note: "No support conversation" });
+      const { data: store } = await admin.from("stores").select("profile_id").eq("id", conversation.store_id).maybeSingle();
+      ownerId = store?.profile_id ?? null;
+      title = "New BOOK.NOW support message";
+      text = "You have a new message from BOOK.NOW support.";
+      url = "vendor.html";
     } else if (kind === "customer_confirmed" || kind === "customer_reminder" || kind === "customer_completed") {
       // Details come from the database, not from the request
       const { data: bk } = await admin.from("bookings")
@@ -203,7 +211,7 @@ Deno.serve(async (req) => {
     let onesignalError: string | null = null;
     const onesignalAppId = Deno.env.get("ONESIGNAL_APP_ID");
     const onesignalRestKey = Deno.env.get("ONESIGNAL_REST_API_KEY");
-    const vendorKinds = ["booking_new", "booking_cancelled", "booking_moved", "payment_proof", "shop_report", "founder_booking_new", "founder_shop_registered", "founder_support_message", "test"];
+    const vendorKinds = ["booking_new", "booking_cancelled", "booking_moved", "payment_proof", "shop_report", "founder_booking_new", "founder_shop_registered", "founder_support_message", "partner_support_message", "test"];
     if (ownerId && vendorKinds.includes(kind) && onesignalAppId && onesignalRestKey) {
       try {
         const osResponse = await fetch("https://api.onesignal.com/notifications", {
@@ -231,7 +239,13 @@ Deno.serve(async (req) => {
           onesignalError = String(osBody.errors?.[0] ?? osBody.message ?? `OneSignal HTTP ${osResponse.status}`).slice(0, 180);
           console.error("OneSignal delivery failed:", onesignalError);
         } else {
-          onesignalSent = Boolean(osBody.id);
+          const recipients = Number(osBody.recipients ?? 0);
+          onesignalSent = Boolean(osBody.id) && recipients > 0;
+          if (!osBody.id) {
+            onesignalError = String(osBody.errors?.[0] ?? osBody.message ?? "OneSignal returned no notification ID; check whether the external ID has an active subscribed device.").slice(0, 180);
+          } else if (recipients === 0) {
+            onesignalError = "OneSignal accepted the request but reports zero subscribed recipients for this external ID.";
+          }
         }
       } catch (err) {
         onesignalError = String((err as Error).message ?? err).slice(0, 180);
@@ -275,7 +289,7 @@ Deno.serve(async (req) => {
         console.error("Customer OneSignal request error:", customerOneSignalError);
       }
     }
-    return json({ kind, sent, removed, failed, results, onesignal_sent: onesignalSent, customer_onesignal_sent: customerOneSignalSent, customer_onesignal_error: customerOneSignalError,
+    return json({ kind, sent, removed, failed, results, onesignal_sent: onesignalSent, onesignal_error: onesignalError, customer_onesignal_sent: customerOneSignalSent, customer_onesignal_error: customerOneSignalError,
       onesignal_configured: Boolean(onesignalAppId && onesignalRestKey) });
   } catch (err) {
     console.error("send-push error:", err);

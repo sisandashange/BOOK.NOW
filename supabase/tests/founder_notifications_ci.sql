@@ -6,7 +6,7 @@ create role authenticated;
 
 create schema if not exists net;
 create table public.push_config (key text primary key, value text not null);
-create table public.stores (id uuid primary key, store_name text);
+create table public.stores (id uuid primary key, store_name text, profile_id uuid);
 create table public.bookings (
   id uuid primary key, store_id uuid not null, customer_name text,
   party_size integer, booking_date date, booking_time time, appointment_at timestamptz
@@ -70,8 +70,8 @@ values
 
 do $$
 begin
-  if (select count(*) from public.push_test_requests) <> 3 then
-    raise exception 'Expected exactly 3 Founder notifications (shop, booking, owner support message)';
+  if (select count(*) from public.push_test_requests) <> 4 then
+    raise exception 'Expected 4 notifications (shop, booking, owner support to Founder, Founder reply to shop owner)';
   end if;
   if not exists (select 1 from public.push_test_requests where body->>'kind' = 'founder_shop_registered') then
     raise exception 'Missing Founder shop registration notification';
@@ -86,6 +86,14 @@ begin
       and not (body ? 'body')
   ) then
     raise exception 'Missing privacy-safe Founder support message notification';
+  end if;
+  if not exists (
+    select 1 from public.push_test_requests
+    where body->>'kind' = 'partner_support_message'
+      and body ? 'conversation_id'
+      and not (body ? 'body')
+  ) then
+    raise exception 'Missing privacy-safe partner support reply notification';
   end if;
   if has_function_privilege('anon', 'public.notify_founder_platform_event()', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.notify_founder_platform_event()', 'EXECUTE') then
