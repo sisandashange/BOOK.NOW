@@ -338,7 +338,7 @@
       connEl.setAttribute("title", ok
         ? "Connected — new messages appear live"
         : "Connection lost. Messages will sync when you are back online.");
-      var offlineText = "You are offline. Messages will send when the connection returns.";
+      var offlineText = "Live connection lost. Messages will sync when the connection returns.";
       if (!ok) {
         clearTimeout(statusTimer);
         statusEl.textContent = offlineText;
@@ -675,7 +675,14 @@
       }
       wrap.addEventListener("click", function () {
         if (suppressClick || longPressed) { suppressClick = false; longPressed = false; return; }
-        if (wrap._m._state === "failed") deliver(wrap._m);
+        if (wrap._m._state === "failed" && !sendLocked) {
+          sendLocked = true;
+          updateAction();
+          deliver(wrap._m).finally(function () {
+            sendLocked = false;
+            updateAction();
+          });
+        }
         else closeMessageMenus();
       });
       wrap.addEventListener("contextmenu", function (e) {
