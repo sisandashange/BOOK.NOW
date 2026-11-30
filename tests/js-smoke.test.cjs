@@ -157,7 +157,7 @@ assert.ok(supportDeleteMigration.includes("Message authors remove deleted privat
 
 assert.ok(supportChat.includes("createSignedUrl"), "Private attachments must be opened through short-lived signed URLs");
 assert.ok(supportChat.includes("mark_support_messages_read"), "Support chat must acknowledge read messages through the protected RPC");
-assert.ok(vendor.includes('src="support-chat.js?v=4"') && vendor.includes('id="support-tab"'), "Partner dashboard must load the replacement support chat and expose its support tab");
+assert.ok(vendor.includes('src="support-chat.js?v=5"') && vendor.includes('id="support-tab"'), "Partner dashboard must load the replacement support chat and expose its support tab");
 
 const supportRepliesMigration = read("supabase/migrations/20261129233637_support_chat_replies_and_reactions.sql");
 assert.ok(supportRepliesMigration.includes("reply_to_message_id") && supportRepliesMigration.includes("validate_support_message_reply"),
