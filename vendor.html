@@ -50,7 +50,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .biz-avatar{width:42px;height:42px;border-radius:12px;object-fit:cover;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
 .biz-name{font-weight:700;font-size:15px}
 .biz-type{font-size:12px;color:var(--muted);margin-top:2px}
-.store-photo-edit-box{display:flex;align-items:center;gap:10px;background:#f8fafc;padding:10px;border-radius:12px;border:1px solid var(--border);font-size:12px}
 .container{padding:16px;max-width:760px;margin:auto}
 .card{background:#fff;padding:16px;border-radius:var(--radius);border:1px solid var(--border)}
 .stats-container{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:20px}
@@ -329,9 +328,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       <div id="booking-search-results" class="card-list booking-search-results" style="display:none" aria-live="polite"></div>
       <div id="booking-day-lists">
       <div class="section-head"><h3>Today</h3></div>
-      <div id="orders-list" class="card-list"><div class="empty-box"><strong>No appointments today</strong>When customers book, they will appear here.</div></div>
+      <div id="orders-list" class="card-list"><div class="empty-box"><strong>No appointments today</strong> When customers book, they will appear here.</div></div>
       <div class="section-head" style="margin-top:24px"><h3>Upcoming</h3></div>
-      <div id="upcoming-list" class="card-list"><div class="empty-box"><strong>No upcoming appointments</strong>Future bookings will show in this list.</div></div>
+      <div id="upcoming-list" class="card-list"><div class="empty-box"><strong>No upcoming appointments</strong> Future bookings will show in this list.</div></div>
       </div>
     </section>
 
@@ -345,12 +344,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         <div class="form-field"><label for="staff-title-input">Job title</label><input id="staff-title-input" maxlength="60" placeholder="e.g. Barber"></div>
         <button class="btn-primary" id="staff-add-btn">Add staff member</button>
       </div>
-      <div id="staff-list" class="card-list"><div class="empty-box"><strong>No staff members yet</strong>Add workers above to assign services and hours.</div></div>
+      <div id="staff-list" class="card-list"><div class="empty-box"><strong>No staff members yet</strong> Add workers above to assign services and hours.</div></div>
     </section>
 
     <section id="services-tab" style="display:none">
       <div class="section-head"><h3>Services &amp; Menu</h3><button class="btn-primary" id="open-add-service-btn" style="width:auto;padding:8px 12px"><i class="ph ph-plus"></i> Add Service</button></div>
-      <div id="services-list" class="card-list"><div class="empty-box"><strong>No services yet</strong>Add your first service so customers can book you.</div></div>
+      <div id="services-list" class="card-list"><div class="empty-box"><strong>No services yet</strong> Add your first service so customers can book you.</div></div>
     </section>
 
     <section id="profile-tab" style="display:none">
@@ -1625,7 +1624,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     $("auth-submit-btn").style.display = "";
     $("toggle-auth-btn").style.display = "";
     $("auth-heading").textContent = "Partner Login";
-    $("auth-subheading").textContent = "Access your business dashboard securely";
+    $("auth-subheading").textContent = "Manage bookings, services and payouts for your shop";
     $("auth-submit-btn").textContent = "Sign In";
     $("toggle-auth-btn").textContent = "Need an account? Register as Partner";
     $("subscription-gate").style.display = "none";
@@ -2556,7 +2555,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       const { error } = await db.from("bookings").update({ status: newStatus }).eq("id", bookingId).eq("store_id", activeVendor.id);
       if (error) throw error;
       if ($("qr-scanner-modal").style.display === "flex") closeQrScanner();
-      await loadOrders();
+      const refreshed = await loadOrders();
+      if (refreshed) showToast(String(newStatus).toLowerCase() === "completed" ? "Booking marked completed." : "Booking confirmed.", "success");
     } catch (err) {
       ownChanges.delete(bookingId);
       showToast("Could not update booking: " + err.message, "error", 4000);
@@ -2570,7 +2570,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       const { error } = await db.from("bookings").update({ payment_status: "PAID" }).eq("id", bookingId).eq("store_id", activeVendor.id);
       if (error) throw error;
       if ($("qr-scanner-modal").style.display === "flex") closeQrScanner();
-      await loadOrders();
+      const refreshed = await loadOrders();
+      if (refreshed) showToast("Booking marked as paid.", "success");
     } catch (err) {
       ownChanges.delete(bookingId);
       showToast("Could not mark booking as paid: " + err.message, "error", 4000);
