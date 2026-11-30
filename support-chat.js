@@ -152,6 +152,12 @@
       ".bn-msg.theirs.first .bn-bubble{border-top-left-radius:4px}.bn-msg.mine.first .bn-bubble{border-top-right-radius:4px}",
       ".bn-msg.failed .bn-bubble{background:#c83232}",
       ".bn-msg{touch-action:pan-y}",
+      ".bn-msg.deleted-msg{margin-top:4px}",
+      ".bn-msg.deleted-msg .bn-bubble{padding:5px 10px 4px;opacity:.72;font-size:12px;font-style:italic;background:#f1f5f9!important;color:#64748b!important;border:1px solid #e2e8f0!important}",
+      ".bn-msg.mine.deleted-msg .bn-bubble{background:#e8eef7!important;color:#64748b!important;border-color:#dbe4f0!important}",
+      ".bn-msg.deleted-msg .bn-meta{opacity:.55}",
+      ".bn-msg.deleted-msg .bn-tick{display:none}",
+      ".bn-deleted-stack{text-align:center;margin:8px 0;font-size:12px;color:#8290a4;font-weight:600}",
       ".bn-reply-quote{display:flex;flex-direction:column;gap:2px;padding:6px 8px;margin:0 0 6px;border-left:3px solid #8bb8fa;border-radius:5px;background:rgba(23,105,224,.08);font-size:12px;cursor:pointer}",
       ".bn-msg.mine .bn-reply-quote{border-left-color:#d7e8ff;background:rgba(255,255,255,.13)}",
       ".bn-reply-quote b{font-size:11px;font-weight:800;opacity:.9}",
@@ -414,7 +420,7 @@
       function paint(p) { var n = Math.round(p * bars.length); bars.forEach(function (x, i2) { x.classList.toggle("on", i2 < n); }); }
       async function ensure() {
         if (audio) return audio;
-        audio = new Audio(); audio.preload = "metadata";
+        audio = new Audio(); audio.preload = "metadata"; audio.volume = 0.92;
         audio.src = await resolveUrl(m);
         audio.addEventListener("loadedmetadata", function () { if (!dur) fixDur(audio, function (d) { dur = d; tm.textContent = fmtDur(dur); }); });
         audio.addEventListener("timeupdate", function () { if (dur) { paint(audio.currentTime / dur); tm.textContent = fmtDur(audio.paused ? dur : audio.currentTime); } });
@@ -428,7 +434,7 @@
           var a = await ensure();
           if (a.paused) {
             if (currentAudio && currentAudio !== a) currentAudio.pause();
-            currentAudio = a; a.playbackRate = rates[ri];
+            currentAudio = a; a.playbackRate = rates[ri]; a.volume = 0.92;
             await a.play();
           } else a.pause();
         } catch (e) { flash("This voice note could not be played.", true); }
@@ -656,7 +662,7 @@
     }
     function build(m) {
       var mine = m.sender_id === user.id;
-      var wrap = el("div", "bn-msg " + (mine ? "mine" : "theirs"));
+      var wrap = el("div", "bn-msg " + (mine ? "mine" : "theirs") + (m.deleted_for_everyone_at ? " deleted-msg" : ""));
       var bubble = el("div", "bn-bubble");
       renderBubble(m, bubble);
       wrap.appendChild(bubble);
@@ -752,6 +758,7 @@
       if (!e) return;
       e._m = m;
       e.classList.toggle("failed", m._state === "failed");
+      e.classList.toggle("deleted-msg", !!m.deleted_for_everyone_at);
       var bubble = e.querySelector(".bn-bubble");
       if (bubble) {
         var deletedState = m.deleted_for_everyone_at ? "1" : "0";
@@ -772,14 +779,44 @@
       if (i) i.after(e); else listEl.prepend(e);
     }
     function decorate() {
-      listEl.querySelectorAll(".bn-sep").forEach(function (n) { n.remove(); });
+      listEl.querySelectorAll(".bn-sep,.bn-deleted-stack").forEach(function (n) { n.remove(); });
+      var children = Array.prototype.slice.call(listEl.children).filter(function (e) { return !!e._m; });
+      var i = 0;
+      while (i < children.length) {
+        var m0 = children[i]._m;
+        if (!m0.deleted_for_everyone_at) {
+          children[i].hidden = false;
+          i++;
+          continue;
+        }
+        var j = i;
+        while (j < children.length && children[j]._m.deleted_for_everyone_at) j++;
+        var run = j - i;
+        if (run === 1) {
+          children[i].hidden = false;
+        } else {
+          for (var k = i; k < j; k++) children[k].hidden = true;
+          var stack = el("div", "bn-deleted-stack bn-sep", run + " messages were deleted");
+          listEl.insertBefore(stack, children[i]);
+        }
+        i = j;
+      }
       var prev = null;
       Array.prototype.slice.call(listEl.children).forEach(function (e) {
+        if (!e._m || e.hidden) return;
         var m = e._m, d = dayKey(m.created_at);
         var newDay = !prev || dayKey(prev.created_at) !== d;
         var isUnread = m.id && m.id === firstUnreadId;
-        if (newDay) { var s1 = el("div", "bn-day bn-sep"); s1.appendChild(el("span", "", dayLabel(m.created_at))); listEl.insertBefore(s1, e); }
-        if (isUnread) { var s2 = el("div", "bn-newdiv bn-sep"); s2.appendChild(el("span", "", "Unread messages")); listEl.insertBefore(s2, e); }
+        if (newDay) {
+          var s1 = el("div", "bn-day bn-sep");
+          s1.appendChild(el("span", "", dayLabel(m.created_at)));
+          listEl.insertBefore(s1, e);
+        }
+        if (isUnread) {
+          var s2 = el("div", "bn-newdiv bn-sep");
+          s2.appendChild(el("span", "", "Unread messages"));
+          listEl.insertBefore(s2, e);
+        }
         e.classList.toggle("first", !prev || newDay || isUnread || prev.sender_id !== m.sender_id || ts(m) - ts(prev) > 300000);
         prev = m;
       });
@@ -1171,26 +1208,54 @@
         flash("Voice notes are not supported here. Use the paperclip to attach an audio file.", true); return;
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: {
-          echoCancellation: { ideal: true },
-          noiseSuppression: { ideal: true },
-          autoGainControl: { ideal: true }
-        } });
-        var mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); }) || "";
-        recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-        parts = []; recSend = false;
-        recorder.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
+        // Stop any playing voice note before opening the microphone to avoid speaker feedback.
+        if (currentAudio) {
+          try { currentAudio.pause(); } catch (pauseError) {}
+        }
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1,
+            sampleRate: { ideal: 48000 },
+            googEchoCancellation: true,
+            googNoiseSuppression: true,
+            googAutoGainControl: true
+          }
+        });
+        var mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find(function (t) {
+          return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t);
+        }) || "";
+        var recOpts = mime
+          ? { mimeType: mime, audioBitsPerSecond: 32000 }
+          : { audioBitsPerSecond: 32000 };
+        try {
+          recorder = new MediaRecorder(stream, recOpts);
+        } catch (recError) {
+          recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        }
+        parts = [];
+        recSend = false;
+        recorder.ondataavailable = function (e) {
+          if (e.data && e.data.size) parts.push(e.data);
+        };
         recorder.onstop = function () {
           var secs = Math.round((Date.now() - recStart) / 1000);
           var type = (recorder && recorder.mimeType) || (parts[0] && parts[0].type) || "audio/webm";
           var data = parts.slice();
           endRec();
           if (!recSend) return;
-          if (secs < 1 || !data.length) { flash("Voice note too short. Hold on a little longer.", true); return; }
+          if (secs < 1 || !data.length) {
+            flash("Hold a bit longer to record.", true);
+            return;
+          }
           var ext = type.indexOf("mp4") >= 0 ? "m4a" : type.indexOf("ogg") >= 0 ? "ogg" : "webm";
           submit("", new File(data, "voice-" + Date.now() + "-" + secs + "s." + ext, { type: type }));
         };
-        recorder.start(); recStart = Date.now(); recUI(true);
+        recorder.start(250);
+        recStart = Date.now();
+        recUI(true);
       } catch (e) {
         if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
         stream = null;
