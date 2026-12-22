@@ -110,6 +110,11 @@ assert.ok(vendor.includes('.delete().eq("id",id).eq("store_id",storeId).select("
 assert.ok(vendor.includes("async function deleteService(service, button)") && vendor.includes("Service permanently deleted."),
   "Service removal must confirm permanent deletion and preserve booking history");
 
+const sendPush = read("supabase/functions/send-push/index.ts");
+assert.ok(sendPush.includes('const FOUNDER_DASHBOARD_URL = "https://sisandashange.github.io/founder.app/founder.html"') &&
+  (sendPush.match(/url = FOUNDER_DASHBOARD_URL;/g) || []).length === 5,
+  "All founder notifications must open the separate Founder Dashboard rather than a missing BOOK.NOW page");
+
 const supportChat = read("support-chat.js");
 assert.ok(supportChat.includes("MediaRecorder"), "Support chat must support in-app voice-note recording");
 assert.ok(supportChat.includes("createSignedUrl"), "Private attachments must be opened through short-lived signed URLs");
