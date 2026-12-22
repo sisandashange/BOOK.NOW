@@ -91,6 +91,12 @@ assert.ok(read("customer-account.js").includes('db.rpc("list_my_customer_booking
 assert.ok(read("account.html").includes('src="qr.js" defer'), "Customer account must load the QR renderer");
 
 const vendor = read("vendor.html");
+const sitemap = read("sitemap.xml");
+assert.ok(["https://getbooknow.co.za/","https://getbooknow.co.za/partners.html","https://getbooknow.co.za/apps.html","https://getbooknow.co.za/privacy.html","https://getbooknow.co.za/terms.html"].every(url => sitemap.includes("<loc>" + url + "</loc>")),
+  "XML sitemap must include all public static landing and policy pages");
+assert.ok(read("account.html").includes('<meta name="robots" content="noindex, nofollow">') &&
+  vendor.includes('<meta name="robots" content="noindex, nofollow">'),
+  "Customer account and partner portal pages must not be indexed");
 assert.ok(vendor.includes('.eq("status", "completed").eq("payment_status", "PAID")'),
   "Money Store must include only completed and paid bookings");
 assert.ok(vendor.includes("confirmed your place among the first five launch businesses"),
