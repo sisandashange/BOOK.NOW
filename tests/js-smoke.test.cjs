@@ -131,8 +131,9 @@ assert.ok(supportChat.includes("owner_unread_count") && supportChat.includes("su
 assert.ok(supportChat.includes("db.channel("), "Support chat must subscribe to realtime message updates");
 assert.ok(supportChat.includes("reply_to_message_id") && supportChat.includes("setReply") && supportChat.includes("touchstart"),
   "Support chat must support swipe-right replies with persisted reply references");
-assert.ok(supportChat.includes("longPressTimer") && supportChat.includes("560") && supportChat.includes("showMessageMenu"),
-  "Support chat must open message actions on long press");
+const longPressDelay = supportChat.match(/longPressTimer\\s*=\\s*setTimeout\\(function\\s*\\(\\)\\s*\\{[\\s\\S]*?showMessageMenu\\(wrap\\._m,\\s*wrap\\);\\s*\\},\\s*(\\d+)\\);/);
+assert.ok(longPressDelay && Number(longPressDelay[1]) >= 400 && Number(longPressDelay[1]) <= 700,
+  "Support chat must open message actions on a normal long-press delay");
 assert.ok(!supportChat.includes("↩ Reply") && !supportChat.includes("＋ React") && !supportChat.includes("bn-msg-actions"),
   "Message bubbles must not show visible Reply or React action buttons");
 assert.ok(supportChat.includes("support_message_reactions") && supportChat.includes("toggleReaction") && supportChat.includes("REACTIONS"),
