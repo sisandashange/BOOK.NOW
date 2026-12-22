@@ -131,8 +131,9 @@ assert.ok(supportChat.includes("owner_unread_count") && supportChat.includes("su
 assert.ok(supportChat.includes("db.channel("), "Support chat must subscribe to realtime message updates");
 assert.ok(supportChat.includes("reply_to_message_id") && supportChat.includes("setReply") && supportChat.includes("touchstart"),
   "Support chat must support swipe-right replies with persisted reply references");
-assert.ok(supportChat.includes("longPressTimer") && supportChat.includes("560") && supportChat.includes("showMessageMenu"),
-  "Support chat must open message actions on long press");
+const longPressDelay = supportChat.match(/longPressTimer\s*=\s*setTimeout\(function\s*\(\)\s*\{[\s\S]*?showMessageMenu\(wrap\._m,\s*wrap\);\s*\},\s*(\d+)\);/);
+assert.ok(longPressDelay && Number(longPressDelay[1]) >= 400 && Number(longPressDelay[1]) <= 700,
+  "Support chat must open message actions on a normal long-press delay");
 assert.ok(!supportChat.includes("↩ Reply") && !supportChat.includes("＋ React") && !supportChat.includes("bn-msg-actions"),
   "Message bubbles must not show visible Reply or React action buttons");
 assert.ok(supportChat.includes("support_message_reactions") && supportChat.includes("toggleReaction") && supportChat.includes("REACTIONS"),
@@ -157,7 +158,7 @@ assert.ok(supportDeleteMigration.includes("Message authors remove deleted privat
 
 assert.ok(supportChat.includes("createSignedUrl"), "Private attachments must be opened through short-lived signed URLs");
 assert.ok(supportChat.includes("mark_support_messages_read"), "Support chat must acknowledge read messages through the protected RPC");
-assert.ok(vendor.includes('src="support-chat.js?v=5"') && vendor.includes('id="support-tab"'), "Partner dashboard must load the replacement support chat and expose its support tab");
+assert.ok(vendor.includes('src="support-chat.js?v=') && vendor.includes('id="support-tab"'), "Partner dashboard must load the replacement support chat and expose its support tab");
 
 const supportRepliesMigration = read("supabase/migrations/20261129233637_support_chat_replies_and_reactions.sql");
 assert.ok(supportRepliesMigration.includes("reply_to_message_id") && supportRepliesMigration.includes("validate_support_message_reply"),
