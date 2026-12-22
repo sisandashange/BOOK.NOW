@@ -2304,7 +2304,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         if (stillThere) throw new Error("The service is still attached to this shop. Check that you are signed in as the shop owner, then try again.");
       }
       await loadServices();
-      showToast("Service deleted. Existing booking history has been preserved.", "success", 3500);
+      showToast("Service permanently deleted. Existing booking history has been preserved.", "success", 3500);
     } catch (err) {
       console.error("Delete service error:", err);
       showToast("Could not delete service: " + (err.message || "Please try again."), "error", 4000);
