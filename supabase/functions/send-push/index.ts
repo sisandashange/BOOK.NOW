@@ -5,6 +5,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
+const FOUNDER_DASHBOARD_URL = "https://sisandashange.github.io/founder.app/founder.html";
+
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -113,25 +115,25 @@ Deno.serve(async (req) => {
       ownerId = cfg.founder_user_id ?? null;
       title = "Payment proof received";
       text = `${clean(store?.store_name, 50) || "A shop"} uploaded proof for R${Number(body.amount ?? 0)}`;
-      url = "founder.html";
+      url = FOUNDER_DASHBOARD_URL;
     } else if (kind === "shop_report") {
       const { data: store } = await admin.from("stores").select("store_name").eq("id", body.store_id).maybeSingle();
       ownerId = cfg.founder_user_id ?? null;
       title = "Shop reported";
       text = `${clean(store?.store_name, 50) || "A shop"}: ${REPORT_REASONS[String(body.reason)] ?? "other"}`;
-      url = "founder.html";
+      url = FOUNDER_DASHBOARD_URL;
     } else if (kind === "founder_booking_new") {
       const { data: store } = await admin.from("stores").select("store_name").eq("id", body.store_id).maybeSingle();
       ownerId = cfg.founder_user_id ?? null;
       title = "New platform booking";
       text = `${clean(store?.store_name, 50) || "A shop"} · ${who} · ${whenAppointment(body.appointment_at as string | null, body.booking_date as string, body.booking_time as string)}${guests}`;
-      url = "founder.html";
+      url = FOUNDER_DASHBOARD_URL;
     } else if (kind === "founder_shop_registered") {
       const { data: store } = await admin.from("stores").select("store_name").eq("id", body.store_id).maybeSingle();
       ownerId = cfg.founder_user_id ?? null;
       title = "New shop registered";
       text = `${clean(store?.store_name, 50) || "A shop"} has registered on BOOK.NOW.`;
-      url = "founder.html";
+      url = FOUNDER_DASHBOARD_URL;
     } else if (kind === "founder_support_message") {
       const { data: conversation } = await admin.from("support_conversations").select("store_id").eq("id", body.conversation_id).maybeSingle();
       if (!conversation?.store_id) return json({ sent: 0, note: "No support conversation" });
@@ -139,7 +141,7 @@ Deno.serve(async (req) => {
       ownerId = cfg.founder_user_id ?? null;
       title = clean(store?.store_name, 50) || "New shop message";
       text = supportMessagePreview(body.message_type, body.message_body);
-      url = "founder.html";
+      url = FOUNDER_DASHBOARD_URL;
     } else if (kind === "partner_support_message") {
       const { data: conversation } = await admin.from("support_conversations").select("store_id").eq("id", body.conversation_id).maybeSingle();
       if (!conversation?.store_id) return json({ sent: 0, note: "No support conversation" });
