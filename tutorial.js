@@ -79,7 +79,9 @@ signedIn:[
 ["Booking phone number","#claim-phone","Enter the same phone number used for that guest booking."],
 ["Link booking",'#customer-claim-form button[type="submit"]',"Submit the reference and phone number to link the matching guest booking to your account. The tutorial will not submit it."],
 ["Sign out","#customer-signout","Sign out of your customer account on this device."],
-["Customer menu","#customer-menu-toggle","Open the customer drawer to return to the marketplace or manage another booking."]
+["Customer menu","#customer-menu-toggle","Open the customer drawer to return to the marketplace or manage another booking."],
+["Customer support",'#customer-drawer a[href^="mailto:"]',"Email BOOK.NOW for help with bookings, payments or account access."],
+["WhatsApp support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Message BOOK.NOW support and include your booking reference if you have one."]
 ]
 },
 partner:[
