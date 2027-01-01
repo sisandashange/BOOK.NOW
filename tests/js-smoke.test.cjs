@@ -258,7 +258,7 @@ assert.ok(tutorial.includes("#find-btn") && tutorial.includes("#actions"), "Book
 assert.ok(tutorial.includes("booknow_tutorial_v2_"), "Interactive tutorial completion must be stored separately from the old text tour");
 const serviceWorker = read("sw.js");
 assert.ok(serviceWorker.includes('"./tutorial.js"'), "Offline app shell must cache the interactive tutorial script");
-assert.ok(/booknow-shell-v43/.test(serviceWorker), "Service-worker cache version must change when core assets change");
+assert.ok(/booknow-shell-v44/.test(serviceWorker), "Service-worker cache version must change when core assets change");
 
 for (const page of ["index.html", "manage.html", "store.html", "vendor.html", "account.html"]) {
   assert.ok(read(page).includes("@supabase/supabase-js@2.121.0/dist/umd/supabase.js"), page + " must use the pinned current Supabase browser SDK");
