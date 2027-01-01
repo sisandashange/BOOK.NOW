@@ -225,7 +225,7 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
       AND p.proname IN (
-        'find_my_booking', 'cancel_my_booking', 'reschedule_my_booking',
+        'find_my_booking', 'cancel_my_booking_with_resolution', 'reschedule_my_booking',
         'get_booking_receipt_v2', 'get_my_payment_details', 'get_payment_details',
         'submit_review', 'save_my_booking_push'
       )
