@@ -36,7 +36,10 @@ manage:[
 ["Payment details","#pay-box","If payment is due, use the shop's instructions and booking reference. Pay the business directly."],
 ["Change or cancel","#actions","These controls appear when booking rules allow. The normal cut-off is two hours before the appointment. Only cancel if you intend to."],
 ["Refund or store credit","#paid-cancel-options","For eligible paid bookings, choose the offered resolution. The shop handles refunds directly; allow 3–5 working days."],
-["Contact the shop","#wa-shop","Where shown, this opens WhatsApp to contact the business."]
+["Contact the shop","#wa-shop","Where shown, this opens WhatsApp to contact the business."],
+["Customer menu","#customer-menu-toggle","Open the customer drawer for your account, booking management and platform support."],
+["Customer support","#customer-drawer a[href^='mailto:']","Email BOOK.NOW for help with booking, payment or account problems. Include your booking reference."],
+["WhatsApp support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Message BOOK.NOW support on WhatsApp. Include your booking reference when relevant."]
 ],
 booking:[
 ["Shop information","#store-hero-box","Check the business name, category, location, opening status and contact options before booking."],
@@ -49,7 +52,10 @@ booking:[
 ["Party size and takeaway","#party-field, #takeaway-field","Some Shisanyama bookings ask how many people are coming or whether the order is takeaway."],
 ["Payment method","#pay-method-eft, #pay-method-cash","Choose direct EFT or cash, depending on the options offered by the shop. BOOK.NOW does not hold your payment."],
 ["Confirm your booking","#confirm-booking-btn","Review all details before confirming. The tutorial will not press this button or create a booking."],
-["Customer menu","#customer-menu-toggle","Use the Menu button in the top navigation to open your customer drawer and find your account, saved shops and booking management."]
+["Customer menu","#customer-menu-toggle","Use the Menu button in the top navigation to open your customer drawer and find your account, saved shops and booking management."],
+["Customer drawer","#customer-drawer","The drawer contains account and booking links, policies, app downloads and BOOK.NOW support."],
+["Contact BOOK.NOW support",'#customer-drawer a[href^="mailto:"]',"Email BOOK.NOW for booking, payment or account help."],
+["WhatsApp BOOK.NOW support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Open WhatsApp to contact BOOK.NOW support. Include your booking reference."]
 ],
 account:{
 guest:[
@@ -57,7 +63,9 @@ guest:[
 ["Sign in","#customer-auth-form","Use the email address and password for your BOOK.NOW account."],
 ["Create account",'[data-auth-tab="signup"]',"Choose Create account to register. The form will ask for your name, email and a password."],
 ["Forgot password","#auth-forgot","Use this if you cannot remember your password. Follow the reset instructions sent to your email."],
-["Customer menu","#customer-menu-toggle","Open the customer drawer to return to shops, saved businesses or guest booking management."]
+["Customer menu","#customer-menu-toggle","Open the customer drawer to return to shops, saved businesses or guest booking management."],
+["Customer support","#customer-drawer a[href^='mailto:']","Email BOOK.NOW for help with bookings, payments or account access."],
+["WhatsApp support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Message BOOK.NOW support and include your booking reference if you have one."]
 ],
 signedIn:[
 ["Account navigation",".account-section-nav","These tabs switch between your bookings, profile and linking a guest booking."],
