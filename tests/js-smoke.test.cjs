@@ -120,6 +120,11 @@ const sendPush = read("supabase/functions/send-push/index.ts");
 assert.ok(sendPush.includes('const FOUNDER_DASHBOARD_URL = "https://sisandashange.github.io/founder.app/founder.html"') &&
   (sendPush.match(/url = FOUNDER_DASHBOARD_URL;/g) || []).length === 5,
   "All founder notifications must open the separate Founder Dashboard rather than a missing BOOK.NOW page");
+assert.ok(sendPush.includes('kind === "subscription_expiring"') && sendPush.includes('"subscription_expiring"'), "Partner subscription-expiry alerts must be sent through the existing secure push function");
+const subscriptionReminderMigration = read("supabase/migrations/20270101103000_subscription_expiry_reminders.sql");
+assert.ok(subscriptionReminderMigration.includes("private.send_subscription_expiry_reminders()") && subscriptionReminderMigration.includes("'0 */6 * * *'"), "Subscription expiry reminders must run on a scheduled six-hour cadence");
+assert.ok(subscriptionReminderMigration.includes("days_before IN (1, 5)") && subscriptionReminderMigration.includes("UNIQUE (store_id, subscription_expires_at, days_before)"), "Each shop must receive at most one reminder at each expiry milestone");
+assert.ok(subscriptionReminderMigration.includes("h.content::jsonb ->> 'onesignal_sent'") && subscriptionReminderMigration.includes("h.content::jsonb ->> 'sent'"), "Reminder delivery must be acknowledged only when a push channel accepted it");
 
 const supportChat = read("support-chat.js");
 assert.ok(supportChat.includes("MediaRecorder"), "Support chat must support in-app voice-note recording");
