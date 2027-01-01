@@ -35,6 +35,7 @@ BEGIN
       AND p.prokind = 'f'
       AND p.proname IN (
         'claim_customer_booking',
+        'cancel_my_booking',
         'find_my_booking',
         'cancel_my_booking_with_resolution',
         'get_booking_receipt_v2',
