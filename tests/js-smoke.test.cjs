@@ -215,6 +215,12 @@ assert.ok(vendor.includes('db.from("booking_items").select("item_title,quantity,
 assert.ok(vendor.includes('db.from("store_bank_details")'));
 assert.ok(!vendor.includes('db.from("stores").update({\n          bank_name'));
 assert.ok(vendor.includes("Reserved for you · Accept to confirm the assignment"));
+assert.ok(vendor.includes('text: "Record no-show"') && vendor.includes('appointmentEnd < new Date()'), "Shops may record a no-show only after the appointment duration and a grace period");
+assert.ok(vendor.includes('no_show_at: new Date().toISOString()') && vendor.includes('no_show_by:'), "No-show records must include who recorded them and when");
+assert.ok(vendor.includes('does not automatically block or penalise the customer'), "No-show records must not automatically punish customers");
+const noShowMigration = read("supabase/migrations/20270101101500_record_customer_no_shows.sql");
+assert.ok(noShowMigration.includes("no_show_at timestamptz") && noShowMigration.includes("no_show_by uuid"), "No-show records must be auditable in the database");
+assert.ok(noShowMigration.includes("does not automatically restrict the customer"), "No-show audit fields must explicitly avoid customer penalties");
 assert.ok(vendor.includes("available.length + reservedForMe.length"));
 
 assert.ok(manage.includes('e.key === "ArrowRight"'));
