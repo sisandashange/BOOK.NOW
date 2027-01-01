@@ -1,7 +1,7 @@
 -- Record shop-confirmed no-shows without automatically penalising customers.
 ALTER TABLE public.bookings
   ADD COLUMN IF NOT EXISTS no_show_at timestamptz,
-  ADD COLUMN IF NOT EXISTS no_show_by uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS no_show_by uuid;
 
 CREATE INDEX IF NOT EXISTS bookings_no_show_at_idx
   ON public.bookings (store_id, no_show_at)
