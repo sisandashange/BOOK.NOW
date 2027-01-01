@@ -195,6 +195,13 @@ assert.ok(subscriptionIntegrityMigration.includes("allowed_mime_types"),
   "Subscription proof uploads must have a server-side MIME allowlist");
 assert.ok(subscriptionIntegrityMigration.includes("Partners and founders can read platform settings"),
   "Platform bank settings must be limited to partners and founders");
+const storeGuardMigration = read("supabase/migrations/20270101090000_guard_vendor_store_subscription_fields.sql");
+assert.ok(storeGuardMigration.includes("guard_store_owner_subscription_fields") && storeGuardMigration.includes("BEFORE INSERT OR UPDATE ON public.stores"),
+  "Store owners must not bypass founder-controlled subscription and moderation fields");
+assert.ok(storeGuardMigration.includes("NEW.subscription_expires_at IS DISTINCT FROM OLD.subscription_expires_at") && storeGuardMigration.includes("NEW.is_hidden IS DISTINCT FROM OLD.is_hidden"),
+  "Store owners must not extend subscriptions or override moderation");
+assert.ok(storeGuardMigration.includes("NEW.profile_id IS DISTINCT FROM OLD.profile_id") && storeGuardMigration.includes("NEW.status IS DISTINCT FROM 'pending_approval'"),
+  "Store ownership must remain immutable and only pending payment requests may enter review");
 assert.ok(vendor.includes('db.from("booking_items").select("item_title,quantity,unit_price,line_total")'), "Owner scanner must load itemised orders");
 assert.ok(vendor.includes('db.from("store_bank_details")'));
 assert.ok(!vendor.includes('db.from("stores").update({\n          bank_name'));
