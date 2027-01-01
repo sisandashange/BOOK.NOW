@@ -2583,6 +2583,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
           const actions = h("div", { class: "order-actions" });
           if (st === "PENDING") actions.appendChild(h("button", { class: "btn-action btn-confirm", text: "Confirm Booking", onclick: () => updateBookingStatus(b.id, "confirmed", false) }));
           if (st !== "COMPLETED") actions.appendChild(h("button", { class: "btn-action btn-complete", text: "Mark Completed", onclick: () => updateBookingStatus(b.id, "completed") }));
+          const appointmentEnd = b.appointment_at ? new Date(new Date(b.appointment_at).getTime() + Math.max(30, Number(b.duration_minutes) || 30) * 60000 + 15 * 60000) : null;
+          if ((st === "PENDING" || st === "CONFIRMED") && appointmentEnd && appointmentEnd < new Date()) {
+            actions.appendChild(h("button", { class: "btn-action btn-edit", text: "Record no-show", onclick: () => updateBookingStatus(b.id, "no_show") }));
+          }
           if (String(b.payment_status || "UNPAID").toUpperCase() !== "PAID") actions.appendChild(h("button", { class: "btn-action btn-confirm", text: "Mark Paid", onclick: () => markBookingPaid(b.id) }));
           if (b.customer_phone) actions.appendChild(h("button", { class: "btn-action btn-edit", text: "Remind on WhatsApp", onclick: () => whatsappCustomer(b) }));
           card.appendChild(actions);
@@ -2625,14 +2629,25 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   }
 
   async function updateBookingStatus(bookingId, newStatus) {
-    if (!activeVendor || !["confirmed", "completed"].includes(String(newStatus).toLowerCase())) return;
+    const normalized = String(newStatus).toLowerCase();
+    if (!activeVendor || !["confirmed", "completed", "no_show"].includes(normalized)) return;
+    if (normalized === "no_show" && !confirm("Record that this customer did not arrive? This only records the event; it does not automatically block or penalise the customer.")) return;
     try {
       ownChanges.add(bookingId);
-      const { error } = await db.from("bookings").update({ status: newStatus }).eq("id", bookingId).eq("store_id", activeVendor.id);
+      let query = db.from("bookings").update(normalized === "no_show"
+        ? { status: "no_show", no_show_at: new Date().toISOString(), no_show_by: (await db.auth.getUser()).data.user?.id || null }
+        : { status: normalized })
+        .eq("id", bookingId).eq("store_id", activeVendor.id);
+      if (normalized === "no_show") {
+        query = query.in("status", ["pending", "confirmed"]).is("no_show_at", null)
+          .lt("appointment_at", new Date(Date.now() - 15 * 60000).toISOString());
+      }
+      const { data, error } = await query.select("id").maybeSingle();
       if (error) throw error;
+      if (!data) throw new Error("This booking may have changed, or its appointment is not yet eligible to be marked as a no-show. Refresh the bookings.");
       if ($("qr-scanner-modal").style.display === "flex") closeQrScanner();
       const refreshed = await loadOrders();
-      if (refreshed) showToast(String(newStatus).toLowerCase() === "completed" ? "Booking marked completed." : "Booking confirmed.", "success");
+      if (refreshed) showToast(normalized === "completed" ? "Booking marked completed." : normalized === "no_show" ? "No-show recorded. The customer has not been automatically penalised." : "Booking confirmed.", "success");
     } catch (err) {
       ownChanges.delete(bookingId);
       showToast("Could not update booking: " + err.message, "error", 4000);
