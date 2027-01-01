@@ -195,6 +195,15 @@ assert.ok(subscriptionIntegrityMigration.includes("allowed_mime_types"),
   "Subscription proof uploads must have a server-side MIME allowlist");
 assert.ok(subscriptionIntegrityMigration.includes("Partners and founders can read platform settings"),
   "Platform bank settings must be limited to partners and founders");
+const earlyRenewalMigration = read("supabase/migrations/20270101110000_allow_early_subscription_renewal.sql");
+assert.ok(earlyRenewalMigration.includes("interval '5 days'") && earlyRenewalMigration.includes("final 5 days"),
+  "Active shops must be allowed to submit renewal proof only during their final five days");
+assert.ok(earlyRenewalMigration.includes("greatest(coalesce(v_current_expiry, now()), now()) + interval '30 days'"),
+  "Early renewal must preserve remaining subscription time and add 30 days after current expiry");
+assert.ok(vendor.includes("subscription-renewal-banner") && vendor.includes("subscription-renewal-open-btn"),
+  "Active shops must see an early-renewal prompt without losing dashboard access");
+assert.ok(!vendor.includes('db.from("stores").update({ status: "pending_approval"'),
+  "Submitting renewal proof must not hide an active shop while payment is reviewed");
 const storeGuardMigration = read("supabase/migrations/20270101090000_guard_vendor_store_subscription_fields.sql");
 assert.ok(storeGuardMigration.includes("guard_store_owner_subscription_fields") && storeGuardMigration.includes("BEFORE INSERT OR UPDATE ON public.stores"),
   "Store owners must not bypass founder-controlled subscription and moderation fields");
