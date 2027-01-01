@@ -1,7 +1,7 @@
 (function () {
 "use strict";
 if(window.__BOOKNOW_TUTORIAL_LOADED__)return;window.__BOOKNOW_TUTORIAL_LOADED__=true;
-const page=/vendor\.html$/i.test(location.pathname)?"partner":/manage\.html$/i.test(location.pathname)?"manage":/store\.html$/i.test(location.pathname)?"booking":"customer";
+const page=/vendor\.html$/i.test(location.pathname)?"partner":/manage\.html$/i.test(location.pathname)?"manage":/store\.html$/i.test(location.pathname)?"booking":/account\.html$/i.test(location.pathname)?"account":"customer";
 const steps={
 customer:[
 ["Search for a business","#search-input","Search by shop name, service or category. Matching businesses appear below."],
@@ -49,6 +49,29 @@ booking:[
 ["Confirm your booking","#confirm-booking-btn","Review all details before confirming. The tutorial will not press this button or create a booking."],
 ["Customer menu","#customer-menu-toggle","Use the Menu button in the top navigation to open your customer drawer and find your account, saved shops and booking management."]
 ],
+account:{
+guest:[
+["Sign in or create an account","#customer-auth-card","Your BOOK.NOW account keeps bookings made while signed in together. An account is optional; you can still book as a guest."],
+["Sign in","#customer-auth-form","Use the email address and password for your BOOK.NOW account."],
+["Create account",'[data-auth-tab="signup"]',"Choose Create account to register. The form will ask for your name, email and a password."],
+["Forgot password","#auth-forgot","Use this if you cannot remember your password. Follow the reset instructions sent to your email."],
+["Customer menu","#customer-menu-toggle","Open the customer drawer to return to shops, saved businesses or guest booking management."]
+],
+signedIn:[
+["Account navigation",".account-section-nav","These tabs switch between your bookings, profile and linking a guest booking."],
+["My bookings",'[data-account-nav="bookings"]',"Touch My bookings to view bookings made while signed in."],
+["Booking history","#bookings","Your signed-in bookings and their current details appear here."],
+["My profile",'[data-account-nav="profile"]',"Touch My profile to view and update your contact details."],
+["Profile details","#customer-profile-form","Keep your name and optional phone number accurate so shops can contact you."],
+["Save profile",'#customer-profile-form button[type="submit"]',"Save your profile changes. The tutorial will not submit the form."],
+["Link a guest booking",'[data-account-nav="link-booking"]',"Use this when you made a booking before creating an account or while signed out."],
+["Booking reference","#claim-ref","Enter the reference from your guest booking receipt."],
+["Booking phone number","#claim-phone","Enter the same phone number used for that guest booking."],
+["Link booking",'#customer-claim-form button[type="submit"]',"Submit the reference and phone number to link the matching guest booking to your account. The tutorial will not submit it."],
+["Sign out","#customer-signout","Sign out of your customer account on this device."],
+["Customer menu","#customer-menu-toggle","Open the customer drawer to return to the marketplace or manage another booking."]
+]
+},
 partner:[
 ["Partner sign in","#auth-email","Enter the email address for your business account."],
 ["Password","#auth-password","Enter your password. Keep it private."],
@@ -73,7 +96,7 @@ partner:[
 ["Support","#tab-support-btn","Contact BOOK.NOW support and review support conversations."],
 ["Subscription renewal","#subscription-renewal-banner","When the notice appears, submit renewal proof during the permitted window. A pending review does not hide an active shop before its current expiry."]
 ]};
-const guide=steps[page],key="booknow_tutorial_v2_"+page;let activeSteps=guide,i=0,overlay,panel,spot,target=null,focusBack=null;
+const guide=steps[page],key="booknow_tutorial_v2_"+page;let activeSteps=Array.isArray(guide)?guide:(guide&&guide.guest)||[],i=0,overlay,panel,spot,target=null,focusBack=null;
 const css="#bn-tutorial-help{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:998;border:0;border-radius:999px;background:#0f172a;color:#fff;padding:12px 16px;font-weight:800;font-size:12px;box-shadow:0 8px 25px #0f172a35;cursor:pointer}#bn-tutorial-overlay{position:fixed;inset:0;z-index:9998;display:none;pointer-events:none}#bn-tutorial-shade{position:fixed;inset:0;background:rgba(15,23,42,.68)}#bn-tutorial-spot{position:fixed;z-index:9999;border:3px solid #60a5fa;border-radius:13px;box-shadow:0 0 0 5px #2563eb33,0 0 0 9999px rgba(15,23,42,.68);pointer-events:none;transition:all .18s}#bn-tutorial-panel{position:fixed;z-index:10000;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;max-width:460px;margin:auto;background:#fff;color:#0f172a;border:1px solid #dbeafe;border-radius:18px;padding:17px;box-shadow:0 18px 55px #0005;pointer-events:auto}#bn-tutorial-panel .k{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2563eb;margin-bottom:7px}#bn-tutorial-panel h2{font-size:18px;line-height:1.25;margin:0 0 7px}#bn-tutorial-panel p{font-size:12px;line-height:1.55;color:#475569;margin:0 0 12px}#bn-tutorial-panel .actions{display:flex;align-items:center;gap:7px}#bn-tutorial-panel button{border:0;border-radius:10px;padding:10px 12px;font-size:11px;font-weight:800;cursor:pointer}#bn-tutorial-panel .skip{background:transparent;color:#64748b;padding-left:0}#bn-tutorial-panel .back{background:#f1f5f9;color:#0f172a}#bn-tutorial-panel .next{background:#2563eb;color:#fff;margin-left:auto}#bn-tutorial-panel .progress{height:4px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin-bottom:12px}#bn-tutorial-panel .progress span{display:block;height:100%;background:#2563eb}";
 const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
 function shown(el){if(!el||!el.isConnected)return false;const s=getComputedStyle(el),r=el.getBoundingClientRect();return s.display!=="none"&&s.visibility!=="hidden"&&r.width>0&&r.height>0}
@@ -81,11 +104,11 @@ function drawerOpen(){const b=document.getElementById("customer-drawer-backdrop"
 function drawerClose(){const b=document.getElementById("customer-drawer-backdrop");if(b&&b.classList.contains("open")){const close=b.querySelector(".customer-drawer-close");if(close)close.click();else{const toggle=document.getElementById("customer-menu-toggle");if(toggle)toggle.click()}}}
 function find(sel){if(sel==="#customer-drawer"){drawerOpen();return document.querySelector(sel)}if(sel.startsWith("#customer-drawer "))drawerOpen();for(const q of sel.split(",")){const el=document.querySelector(q.trim());if(shown(el))return el}return null}
 function place(el){target=el;if(!el){spot.style.display="none";return}el.scrollIntoView({block:"center",inline:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});requestAnimationFrame(()=>{const r=el.getBoundingClientRect(),p=5;spot.style.display="block";spot.style.left=Math.max(3,r.left-p)+"px";spot.style.top=Math.max(3,r.top-p)+"px";spot.style.width=Math.min(innerWidth-6,r.width+p*2)+"px";spot.style.height=Math.min(innerHeight-6,r.height+p*2)+"px"})}
-function render(){const s=activeSteps[i];panel.querySelector(".k").textContent=(page==="partner"?"Partner Portal":page==="manage"?"Booking management":"BOOK.NOW") +" · "+(i+1)+" of "+activeSteps.length;panel.querySelector("h2").textContent=s[0];panel.querySelector("p").textContent=s[2];panel.querySelector(".progress span").style.width=((i+1)/activeSteps.length*100)+"%";panel.querySelector(".back").style.visibility=i===0?"hidden":"visible";panel.querySelector(".next").textContent=i===activeSteps.length-1?"Finish":"Next";place(find(s[1]))}
+function render(){const s=activeSteps[i];panel.querySelector(".k").textContent=(page==="partner"?"Partner Portal":page==="manage"?"Booking management":page==="account"?"Customer account":"BOOK.NOW") +" · "+(i+1)+" of "+activeSteps.length;panel.querySelector("h2").textContent=s[0];panel.querySelector("p").textContent=s[2];panel.querySelector(".progress span").style.width=((i+1)/activeSteps.length*100)+"%";panel.querySelector(".back").style.visibility=i===0?"hidden":"visible";panel.querySelector(".next").textContent=i===activeSteps.length-1?"Finish":"Next";place(find(s[1]))}
 function close(mark){overlay.style.display="none";drawerClose();if(mark)try{localStorage.setItem(key,"done")}catch(_){}if(focusBack&&focusBack.isConnected)focusBack.focus()}
 function advance(){if(i<activeSteps.length-1){i++;render()}else close(true)}
-function start(){focusBack=document.activeElement;activeSteps=page==="partner"?(shown(document.getElementById("dashboard-screen"))?guide.slice(3):guide.slice(0,3)):guide;i=0;overlay.style.display="block";render();panel.querySelector(".next").focus()}
-function init(){const help=document.createElement("button");help.id="bn-tutorial-help";help.type="button";help.textContent=page==="partner"?"Help & tutorial":"How BOOK.NOW works";help.addEventListener("click",start);document.body.appendChild(help);overlay=document.createElement("div");overlay.id="bn-tutorial-overlay";overlay.innerHTML='<div id="bn-tutorial-shade"></div><div id="bn-tutorial-spot"></div><section id="bn-tutorial-panel" role="dialog" aria-live="polite"><div class="k"></div><div class="progress"><span></span></div><h2></h2><p></p><div class="actions"><button class="skip" type="button">Skip</button><button class="back" type="button">Back</button><button class="next" type="button">Next</button></div></section>';document.body.appendChild(overlay);panel=overlay.querySelector("#bn-tutorial-panel");spot=overlay.querySelector("#bn-tutorial-spot");panel.querySelector(".skip").onclick=()=>close(true);panel.querySelector(".back").onclick=()=>{if(i){i--;render()}};panel.querySelector(".next").onclick=advance;document.addEventListener("keydown",e=>{if(overlay.style.display!=="block")return;if(e.key==="Escape")close(true);if(e.key==="ArrowRight")advance();if(e.key==="ArrowLeft"&&i){i--;render()}});window.addEventListener("resize",()=>{if(overlay.style.display==="block")place(target)});window.addEventListener("scroll",()=>{if(overlay.style.display==="block"&&target)place(target)},true);let seen=false;try{seen=localStorage.getItem(key)==="done"}catch(_){}if(!seen)setTimeout(start,1100)}
-function boot(){if(!guide)return;if(page==="customer"&&!document.getElementById("customer-drawer-backdrop")){setTimeout(boot,250);return}init()}
+function start(){focusBack=document.activeElement;activeSteps=page==="partner"?(shown(document.getElementById("dashboard-screen"))?guide.slice(3):guide.slice(0,3)):page==="account"?(shown(document.getElementById("customer-account-content"))?guide.signedIn:guide.guest):guide;i=0;overlay.style.display="block";render();panel.querySelector(".next").focus()}
+function init(){const help=document.createElement("button");help.id="bn-tutorial-help";help.type="button";help.textContent=page==="partner"?"Help & tutorial":page==="account"?"Account help":"How BOOK.NOW works";help.addEventListener("click",start);document.body.appendChild(help);overlay=document.createElement("div");overlay.id="bn-tutorial-overlay";overlay.innerHTML='<div id="bn-tutorial-shade"></div><div id="bn-tutorial-spot"></div><section id="bn-tutorial-panel" role="dialog" aria-live="polite"><div class="k"></div><div class="progress"><span></span></div><h2></h2><p></p><div class="actions"><button class="skip" type="button">Skip</button><button class="back" type="button">Back</button><button class="next" type="button">Next</button></div></section>';document.body.appendChild(overlay);panel=overlay.querySelector("#bn-tutorial-panel");spot=overlay.querySelector("#bn-tutorial-spot");panel.querySelector(".skip").onclick=()=>close(true);panel.querySelector(".back").onclick=()=>{if(i){i--;render()}};panel.querySelector(".next").onclick=advance;document.addEventListener("keydown",e=>{if(overlay.style.display!=="block")return;if(e.key==="Escape")close(true);if(e.key==="ArrowRight")advance();if(e.key==="ArrowLeft"&&i){i--;render()}});window.addEventListener("resize",()=>{if(overlay.style.display==="block")place(target)});window.addEventListener("scroll",()=>{if(overlay.style.display==="block"&&target)place(target)},true);let seen=false;try{seen=localStorage.getItem(key)==="done"}catch(_){}if(!seen)setTimeout(start,1100)}
+function boot(){if(!guide)return;if((page==="customer"||page==="account")&&!document.getElementById("customer-drawer-backdrop")){setTimeout(boot,250);return}init()}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
