@@ -10,6 +10,7 @@ customer:[
 ["Sort and open now",".filter-row","Sort loaded shops or show businesses marked as open."],
 ["Saved shops",".saved-shops-shortcut","Open the businesses you have saved. Use a shop card's heart to save or remove a favourite."],
 ["Shop cards","#store-grid","Open a business to see its details, services, prices and available booking times."],
+["Open the customer menu","#customer-menu-toggle","Touch this Menu button to open the navigation drawer. The drawer slides in with the links explained in the next steps."],
 ["Customer menu","#customer-drawer","The drawer contains your account, discovery links, booking history, guest booking management, policies and app download."],
 ["Home","#customer-drawer a[href='index.html']","Return to the marketplace homepage."],
 ["Find a shop","#customer-drawer a[href='index.html#store-grid']","Jump to the available business list."],
