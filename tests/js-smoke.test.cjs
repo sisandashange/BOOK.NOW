@@ -22,7 +22,7 @@ const htmlFiles = ["index.html", "store.html", "manage.html", "vendor.html", "pa
 let inlineCount = 0;
 for (const file of htmlFiles) inlineCount += checkInlineScripts(file);
 
-for (const file of ["booking-utils.js", "qr.js", "i18n.js", "sw.js", "customer-account.js", "support-chat.js"]) {
+for (const file of ["booking-utils.js", "qr.js", "i18n.js", "sw.js", "customer-account.js", "support-chat.js", "tutorial.js"]) {
   new vm.Script(read(file), { filename: file });
 }
 
@@ -225,6 +225,13 @@ assert.ok(sw.includes("CORE_PATHS.has(url.pathname)"));
 assert.ok(sw.includes("url.origin + url.pathname"));
 assert.ok(sw.includes("await cache.put(cacheKey, response.clone())"));
 assert.ok(!/event\.waitUntil\(caches\.open\(CACHE\)/.test(sw));
+
+const tutorial = read("tutorial.js");
+assert.ok(tutorial.includes("#bn-tutorial-spot") && tutorial.includes("scrollIntoView"), "Tutorial must spotlight and scroll to real controls");
+assert.ok(tutorial.includes("#customer-drawer") && tutorial.includes("customer-drawer-backdrop"), "Customer tutorial must open and explain the navigation drawer");
+assert.ok(tutorial.includes("#tab-orders-btn") && tutorial.includes("#tab-support-btn"), "Partner tutorial must cover the real dashboard tabs");
+assert.ok(tutorial.includes("#find-btn") && tutorial.includes("#actions"), "Booking management tutorial must cover lookup and booking actions");
+assert.ok(tutorial.includes("booknow_tutorial_v2_"), "Interactive tutorial completion must be stored separately from the old text tour");
 
 const i18n = read("i18n.js");
 assert.ok(i18n.includes("Object.prototype.hasOwnProperty.call(D, text)"));
