@@ -142,11 +142,27 @@ footer a{color:var(--muted);font-weight:600}
     <div id="review-done" class="msg ok hidden"></div>
 
     <div id="actions">
+      <div id="paid-cancel-options" class="form-field hidden" style="margin:0 0 12px">
+        <label for="cancel-resolution-choice">If you cancel this paid booking, choose what you want:</label>
+        <select id="cancel-resolution-choice">
+          <option value="">Choose refund or store credit</option>
+          <option value="refund">Refund — return my payment</option>
+          <option value="store_credit">Store credit — use it at this shop later</option>
+        </select>
+        <p class="hint">Refunds are processed by the shop and take 3–5 working days. Store credit is issued by the shop. BOOK.NOW does not hold your payment.</p>
+      </div>
       <div class="row">
         <button type="button" class="btn light" id="change-btn">Change date or time</button>
         <button type="button" class="btn danger" id="cancel-btn">Cancel booking</button>
       </div>
       <p class="hint" style="margin-top:8px">You can change or cancel until 2 hours before your appointment.</p>
+    </div>
+
+    <div id="cancellation-request-card" class="card hidden" style="margin-top:14px">
+      <p class="shop" style="font-size:16px">Cancellation payment request</p>
+      <p id="cancellation-request-summary" class="hint"></p>
+      <p id="cancellation-request-status" class="hint"></p>
+      <p class="hint">Refunds are processed by the shop within 3–5 working days. BOOK.NOW does not receive or transfer this payment.</p>
     </div>
 
     <div id="locked-note" class="msg info hidden"></div>
@@ -268,7 +284,20 @@ footer a{color:var(--muted);font-weight:600}
 
     const canChange = !!bk.can_change;
     $("actions").classList.toggle("hidden", !canChange);
+    $("paid-cancel-options").classList.toggle("hidden", !canChange || !paid);
+    $("cancel-resolution-choice").value = "";
     $("reschedule-card").classList.add("hidden");
+
+    const cancellation = bk.cancellation_request;
+    $("cancellation-request-card").classList.toggle("hidden", !cancellation);
+    if (cancellation) {
+      const choiceLabel = cancellation.requested_option === "refund" ? "Refund requested" : "Store credit requested";
+      const statusLabel = cancellation.status === "refund_paid" ? "Refund marked as paid by the shop."
+        : cancellation.status === "credit_issued" ? "Store credit marked as issued by the shop."
+        : "Pending — waiting for the shop to process your request.";
+      $("cancellation-request-summary").textContent = choiceLabel + " · " + money(cancellation.amount);
+      $("cancellation-request-status").textContent = statusLabel;
+    }
 
     const note = $("locked-note");
     if (!canChange) {
@@ -318,6 +347,17 @@ footer a{color:var(--muted);font-weight:600}
     if (!row) return false;
     const previousBookingId = bk && bk.booking_id;
     bk = row;
+    bk.cancellation_request = null;
+    try {
+      const { data: requestRows, error: requestError } = await db.rpc("get_my_cancellation_request", {
+        p_ref: lookup.ref, p_phone: lookup.phone
+      });
+      if (requestError) throw requestError;
+      const request = Array.isArray(requestRows) ? requestRows[0] : requestRows;
+      if (request) bk.cancellation_request = request;
+    } catch (requestError) {
+      console.warn("Cancellation payment request details are temporarily unavailable:", requestError);
+    }
     if (bk.booking_id !== previousBookingId) { rating = 0; paintStars(); }
     bk.capacityDetailsLoaded = false;
     try {
@@ -522,16 +562,31 @@ footer a{color:var(--muted);font-weight:600}
   }
 
   async function cancelBooking() {
-    if (!confirm(typeof T === "function" ? T("Cancel this booking? This can't be undone.") : "Cancel this booking? This can't be undone.")) return;
+    const paid = String(bk?.payment_status || "").toUpperCase() === "PAID";
+    const choice = paid ? $("cancel-resolution-choice").value : null;
+    if (paid && !["refund", "store_credit"].includes(choice)) {
+      say("Please choose a refund or store credit before cancelling.", "err");
+      return;
+    }
+    const confirmText = paid
+      ? (choice === "refund"
+        ? "Cancel this booking and request a refund? The shop will process it within 3–5 working days."
+        : "Cancel this booking and request store credit from this shop?")
+      : "Cancel this booking? This can't be undone.";
+    if (!confirm(confirmText)) return;
     const btn = $("cancel-btn");
     btn.disabled = true; btn.textContent = "Cancelling...";
     try {
-      const { data, error } = await db.rpc("cancel_my_booking", { p_ref: lookup.ref, p_phone: lookup.phone });
+      const { data, error } = await db.rpc("cancel_my_booking_with_resolution", {
+        p_ref: lookup.ref, p_phone: lookup.phone, p_resolution_choice: choice
+      });
       if (error) throw error;
       if (!data || data.success === false) { say((data && data.message) || "We couldn't cancel your booking.", "err"); return; }
       await findBooking(true);
       say(data.was_paid
-        ? "Your booking is cancelled. You already paid, so please contact the shop about your refund."
+        ? (choice === "refund"
+          ? "Your booking is cancelled. Your refund request is recorded; allow 3–5 working days for the shop to return your payment."
+          : "Your booking is cancelled. Your store-credit request is recorded and is waiting for the shop.")
         : "Your booking is cancelled.", "ok");
     } catch (err) {
       console.error(err);
