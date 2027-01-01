@@ -24,7 +24,7 @@ BEGIN
     IF auth.uid() IS NULL OR NEW.no_show_by IS DISTINCT FROM auth.uid() THEN
       RAISE EXCEPTION 'A no-show must be recorded by the signed-in shop account.';
     END IF;
-    NEW.no_show_at := coalesce(NEW.no_show_at, now());
+    NEW.no_show_at := now();
   ELSIF OLD.status = 'no_show' AND NEW.status = 'no_show'
         AND (NEW.no_show_at IS DISTINCT FROM OLD.no_show_at OR NEW.no_show_by IS DISTINCT FROM OLD.no_show_by) THEN
     RAISE EXCEPTION 'The original no-show record cannot be rewritten.';
