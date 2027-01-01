@@ -43,3 +43,4 @@ jobs:
         run: |
           npx --yes esbuild@0.25.0 supabase/functions/receipt-download/index.ts --bundle --format=esm --external:jsr:* --external:npm:* --outfile=/tmp/receipt-download.js
           npx --yes esbuild@0.25.0 supabase/functions/invite-staff/index.ts --bundle --format=esm --external:jsr:* --external:npm:* --outfile=/tmp/invite-staff.js
+          npx --yes esbuild@0.25.0 supabase/functions/send-push/index.ts --bundle --format=esm --external:jsr:* --external:npm:* --outfile=/tmp/send-push.js

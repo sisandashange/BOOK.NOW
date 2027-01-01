@@ -1,5 +1,5 @@
 // BOOK.NOW service worker: network-first for known app files, with an offline shell.
-const CACHE = "booknow-shell-v43";
+const CACHE = "booknow-shell-v44";
 const CORE_FILES = [
   "./",
   "./index.html",

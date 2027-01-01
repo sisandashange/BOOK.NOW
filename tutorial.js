@@ -20,6 +20,8 @@ customer:[
 ["Manage a guest booking","#customer-drawer a[href='manage.html']","Find a booking made without signing in using its reference and phone number."],
 ["Privacy policy","#customer-drawer a[href='privacy.html']","Read how BOOK.NOW handles personal information."],
 ["Terms of use","#customer-drawer a[href='terms.html']","Read the rules for using BOOK.NOW."],
+["Contact BOOK.NOW support",'#customer-drawer a[href^="mailto:"]',"Email BOOK.NOW if you need help with a booking, payment or account."],
+["WhatsApp BOOK.NOW support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Open WhatsApp to contact BOOK.NOW support. Include your booking reference when asking about a booking."],
 ["Partner portal","#customer-drawer a[href='vendor.html']","Open the separate business-owner portal."],
 ["Get the app","#customer-drawer a[href='apps.html']","See the Android apps and installation instructions."],
 ["Desktop view","#booknow-view-mode-toggle","Switch the customer website between mobile and desktop layouts."]
@@ -34,7 +36,10 @@ manage:[
 ["Payment details","#pay-box","If payment is due, use the shop's instructions and booking reference. Pay the business directly."],
 ["Change or cancel","#actions","These controls appear when booking rules allow. The normal cut-off is two hours before the appointment. Only cancel if you intend to."],
 ["Refund or store credit","#paid-cancel-options","For eligible paid bookings, choose the offered resolution. The shop handles refunds directly; allow 3–5 working days."],
-["Contact the shop","#wa-shop","Where shown, this opens WhatsApp to contact the business."]
+["Contact the shop","#wa-shop","Where shown, this opens WhatsApp to contact the business."],
+["Customer menu","#customer-menu-toggle","Open the customer drawer for your account, booking management and platform support."],
+["Customer support","#customer-drawer a[href^='mailto:']","Email BOOK.NOW for help with booking, payment or account problems. Include your booking reference."],
+["WhatsApp support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Message BOOK.NOW support on WhatsApp. Include your booking reference when relevant."]
 ],
 booking:[
 ["Shop information","#store-hero-box","Check the business name, category, location, opening status and contact options before booking."],
@@ -47,7 +52,10 @@ booking:[
 ["Party size and takeaway","#party-field, #takeaway-field","Some Shisanyama bookings ask how many people are coming or whether the order is takeaway."],
 ["Payment method","#pay-method-eft, #pay-method-cash","Choose direct EFT or cash, depending on the options offered by the shop. BOOK.NOW does not hold your payment."],
 ["Confirm your booking","#confirm-booking-btn","Review all details before confirming. The tutorial will not press this button or create a booking."],
-["Customer menu","#customer-menu-toggle","Use the Menu button in the top navigation to open your customer drawer and find your account, saved shops and booking management."]
+["Customer menu","#customer-menu-toggle","Use the Menu button in the top navigation to open your customer drawer and find your account, saved shops and booking management."],
+["Customer drawer","#customer-drawer","The drawer contains account and booking links, policies, app downloads and BOOK.NOW support."],
+["Contact BOOK.NOW support",'#customer-drawer a[href^="mailto:"]',"Email BOOK.NOW for booking, payment or account help."],
+["WhatsApp BOOK.NOW support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Open WhatsApp to contact BOOK.NOW support. Include your booking reference."]
 ],
 account:{
 guest:[
@@ -55,7 +63,9 @@ guest:[
 ["Sign in","#customer-auth-form","Use the email address and password for your BOOK.NOW account."],
 ["Create account",'[data-auth-tab="signup"]',"Choose Create account to register. The form will ask for your name, email and a password."],
 ["Forgot password","#auth-forgot","Use this if you cannot remember your password. Follow the reset instructions sent to your email."],
-["Customer menu","#customer-menu-toggle","Open the customer drawer to return to shops, saved businesses or guest booking management."]
+["Customer menu","#customer-menu-toggle","Open the customer drawer to return to shops, saved businesses or guest booking management."],
+["Customer support","#customer-drawer a[href^='mailto:']","Email BOOK.NOW for help with bookings, payments or account access."],
+["WhatsApp support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Message BOOK.NOW support and include your booking reference if you have one."]
 ],
 signedIn:[
 ["Account navigation",".account-section-nav","These tabs switch between your bookings, profile and linking a guest booking."],
@@ -69,7 +79,9 @@ signedIn:[
 ["Booking phone number","#claim-phone","Enter the same phone number used for that guest booking."],
 ["Link booking",'#customer-claim-form button[type="submit"]',"Submit the reference and phone number to link the matching guest booking to your account. The tutorial will not submit it."],
 ["Sign out","#customer-signout","Sign out of your customer account on this device."],
-["Customer menu","#customer-menu-toggle","Open the customer drawer to return to the marketplace or manage another booking."]
+["Customer menu","#customer-menu-toggle","Open the customer drawer to return to the marketplace or manage another booking."],
+["Customer support",'#customer-drawer a[href^="mailto:"]',"Email BOOK.NOW for help with bookings, payments or account access."],
+["WhatsApp support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Message BOOK.NOW support and include your booking reference if you have one."]
 ]
 },
 partner:[
@@ -84,6 +96,7 @@ partner:[
 ["Scan receipt","#open-scanner-btn","Open the QR scanner to look up a customer's booking. This tutorial will not start the camera."],
 ["Add a shop","#open-add-biz-btn","Start adding another business. This tutorial will not open the form."],
 ["Bookings","#tab-orders-btn","View today's and upcoming bookings, search older bookings and review details."],
+["Record a no-show","#orders-list","After the appointment duration and a 15-minute grace period, the shop can record that a customer did not arrive. This keeps an audit record and does not automatically penalise the customer."],
 ["Calendar","#tab-calendar-btn","See appointments by date and move between weeks."],
 ["Services and menu","#tab-services-btn","Add and manage services or food items customers can book."],
 ["Staff","#tab-staff-btn","Add workers, assign services and set weekly availability."],
@@ -94,7 +107,7 @@ partner:[
 ["Share","#tab-share-btn","Find your shop sharing tools and promotional material."],
 ["Stats","#tab-stats-btn","Review business performance statistics."],
 ["Support","#tab-support-btn","Contact BOOK.NOW support and review support conversations."],
-["Subscription renewal","#subscription-renewal-banner","When the notice appears, submit renewal proof during the permitted window. A pending review does not hide an active shop before its current expiry."]
+["Subscription renewal","#subscription-renewal-banner","BOOK.NOW reminds the shop five days and one day before expiry. Submit proof during the final five days. A pending review does not hide an active shop before its current expiry."]
 ]};
 const guide=steps[page],key="booknow_tutorial_v2_"+page;let activeSteps=Array.isArray(guide)?guide:(guide&&guide.guest)||[],i=0,overlay,panel,spot,target=null,focusBack=null;
 const css="#bn-tutorial-help{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:998;border:0;border-radius:999px;background:#0f172a;color:#fff;padding:12px 16px;font-weight:800;font-size:12px;box-shadow:0 8px 25px #0f172a35;cursor:pointer}#bn-tutorial-overlay{position:fixed;inset:0;z-index:9998;display:none;pointer-events:none}#bn-tutorial-shade{position:fixed;inset:0;background:rgba(15,23,42,.68)}#bn-tutorial-spot{position:fixed;z-index:9999;border:3px solid #60a5fa;border-radius:13px;box-shadow:0 0 0 5px #2563eb33,0 0 0 9999px rgba(15,23,42,.68);pointer-events:none;transition:all .18s}#bn-tutorial-panel{position:fixed;z-index:10000;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;max-width:460px;margin:auto;background:#fff;color:#0f172a;border:1px solid #dbeafe;border-radius:18px;padding:17px;box-shadow:0 18px 55px #0005;pointer-events:auto}#bn-tutorial-panel .k{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2563eb;margin-bottom:7px}#bn-tutorial-panel h2{font-size:18px;line-height:1.25;margin:0 0 7px}#bn-tutorial-panel p{font-size:12px;line-height:1.55;color:#475569;margin:0 0 12px}#bn-tutorial-panel .actions{display:flex;align-items:center;gap:7px}#bn-tutorial-panel button{border:0;border-radius:10px;padding:10px 12px;font-size:11px;font-weight:800;cursor:pointer}#bn-tutorial-panel .skip{background:transparent;color:#64748b;padding-left:0}#bn-tutorial-panel .back{background:#f1f5f9;color:#0f172a}#bn-tutorial-panel .next{background:#2563eb;color:#fff;margin-left:auto}#bn-tutorial-panel .progress{height:4px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin-bottom:12px}#bn-tutorial-panel .progress span{display:block;height:100%;background:#2563eb}";

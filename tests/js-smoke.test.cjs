@@ -120,6 +120,11 @@ const sendPush = read("supabase/functions/send-push/index.ts");
 assert.ok(sendPush.includes('const FOUNDER_DASHBOARD_URL = "https://sisandashange.github.io/founder.app/founder.html"') &&
   (sendPush.match(/url = FOUNDER_DASHBOARD_URL;/g) || []).length === 5,
   "All founder notifications must open the separate Founder Dashboard rather than a missing BOOK.NOW page");
+assert.ok(sendPush.includes('kind === "subscription_expiring"') && sendPush.includes('"subscription_expiring"'), "Partner subscription-expiry alerts must be sent through the existing secure push function");
+const subscriptionReminderMigration = read("supabase/migrations/20270101120100_subscription_expiry_reminders.sql");
+assert.ok(subscriptionReminderMigration.includes("private.send_subscription_expiry_reminders()") && subscriptionReminderMigration.includes("'0 */6 * * *'"), "Subscription expiry reminders must run on a scheduled six-hour cadence");
+assert.ok(subscriptionReminderMigration.includes("days_before IN (1, 5)") && subscriptionReminderMigration.includes("UNIQUE (store_id, subscription_expires_at, days_before)"), "Each shop must receive at most one reminder at each expiry milestone");
+assert.ok(subscriptionReminderMigration.includes("h.content::jsonb ->> 'onesignal_sent'") && subscriptionReminderMigration.includes("h.content::jsonb ->> 'sent'"), "Reminder delivery must be acknowledged only when a push channel accepted it");
 
 const supportChat = read("support-chat.js");
 assert.ok(supportChat.includes("MediaRecorder"), "Support chat must support in-app voice-note recording");
@@ -215,6 +220,17 @@ assert.ok(vendor.includes('db.from("booking_items").select("item_title,quantity,
 assert.ok(vendor.includes('db.from("store_bank_details")'));
 assert.ok(!vendor.includes('db.from("stores").update({\n          bank_name'));
 assert.ok(vendor.includes("Reserved for you · Accept to confirm the assignment"));
+assert.ok(vendor.includes('text: "Record no-show"') && vendor.includes('appointmentEnd < new Date()'), "Shops may record a no-show only after the appointment duration and a grace period");
+assert.ok(vendor.includes('st !== "NO_SHOW"'), "A recorded no-show must not continue showing confirm, complete or payment actions as if still active");
+assert.ok(vendor.includes('status !== "CANCELLED" && status !== "NO_SHOW"') && vendor.includes('text: "Record no-show"'), "Booking search must also allow shops to record overdue no-shows without showing active actions afterward");
+assert.ok(read("supabase/migrations/20270101120000_record_customer_no_shows.sql").includes("NEW.no_show_at := now()") && read("supabase/migrations/20270101120000_record_customer_no_shows.sql").includes("NEW.no_show_by := auth.uid()"), "No-show records must include a database-owned timestamp and authenticated actor");
+assert.ok(vendor.includes('does not automatically block or penalise the customer'), "No-show records must not automatically punish customers");
+const noShowMigration = read("supabase/migrations/20270101120000_record_customer_no_shows.sql");
+assert.ok(noShowMigration.includes("no_show_at timestamptz") && noShowMigration.includes("no_show_by uuid"), "No-show records must be auditable in the database");
+assert.ok(noShowMigration.includes("does not automatically restrict the customer"), "No-show audit fields must explicitly avoid customer penalties");
+assert.ok(noShowMigration.includes("OLD.appointment_at + make_interval") && noShowMigration.includes("15-minute grace period"), "The database must enforce appointment duration plus a 15-minute no-show grace period");
+assert.ok(noShowMigration.includes("NEW.no_show_by := auth.uid()") && noShowMigration.includes("auth.uid() IS NULL"), "No-show records must be attributed to the authenticated shop account by the database");
+assert.ok(noShowMigration.includes("NEW.no_show_at := now()"), "No-show audit timestamps must be assigned by the database, not the client");
 assert.ok(vendor.includes("available.length + reservedForMe.length"));
 
 assert.ok(manage.includes('e.key === "ArrowRight"'));
@@ -234,13 +250,19 @@ assert.ok(read("store.html").includes('<script src="tutorial.js" defer></script>
 assert.ok(read("account.html").includes('<script src="tutorial.js" defer></script>'), "Customer account page must load the interactive tutorial");
 assert.ok(tutorial.includes("#customer-profile-form") && tutorial.includes("#customer-claim-form"), "Customer account tutorial must cover profile editing and guest booking linking");
 assert.ok(tutorial.includes("#services-menu-box") && tutorial.includes("#confirm-booking-btn"), "Shop tutorial must cover the real service menu and booking confirmation controls");
+assert.ok(store.includes("getPendingBookingReference") && store.includes("booknow_pending_booking_v1_"), "Customer booking attempts must reuse a stable reference after uncertain network failures");
+assert.ok(store.includes("alreadyCreatedReceipt") && store.includes('createError.code !== "23505"'), "Duplicate payment references must recover the original booking instead of creating a second one");
+assert.ok(store.includes("sessionStorage.removeItem(pendingReference.storageKey)"), "A recovered booking attempt must clear its temporary idempotency reference");
 assert.ok(read("customer-account.js").includes("customer-menu-toggle"), "Customer pages must provide a visible accessible drawer toggle");
+assert.ok(read("customer-account.js").includes("mailto:mfanarhshange43@gmail.com?subject=BOOK.NOW%20support%20request") && read("customer-account.js").includes("wa.me/27813705158"), "Customer drawer must expose the official BOOK.NOW support email and WhatsApp contact");
+assert.ok(tutorial.includes("Contact BOOK.NOW support") && tutorial.includes("WhatsApp BOOK.NOW support"), "Customer walkthrough must explain both platform support routes");
+assert.ok(tutorial.includes("Record a no-show") && tutorial.includes("five days and one day before expiry"), "Partner walkthrough must explain no-show recording and subscription reminders");
 assert.ok(tutorial.includes("#tab-orders-btn") && tutorial.includes("#tab-support-btn"), "Partner tutorial must cover the real dashboard tabs");
 assert.ok(tutorial.includes("#find-btn") && tutorial.includes("#actions"), "Booking management tutorial must cover lookup and booking actions");
 assert.ok(tutorial.includes("booknow_tutorial_v2_"), "Interactive tutorial completion must be stored separately from the old text tour");
 const serviceWorker = read("sw.js");
 assert.ok(serviceWorker.includes('"./tutorial.js"'), "Offline app shell must cache the interactive tutorial script");
-assert.ok(/booknow-shell-v43/.test(serviceWorker), "Service-worker cache version must change when core assets change");
+assert.ok(/booknow-shell-v44/.test(serviceWorker), "Service-worker cache version must change when core assets change");
 
 for (const page of ["index.html", "manage.html", "store.html", "vendor.html", "account.html"]) {
   assert.ok(read(page).includes("@supabase/supabase-js@2.121.0/dist/umd/supabase.js"), page + " must use the pinned current Supabase browser SDK");

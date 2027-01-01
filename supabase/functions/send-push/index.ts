@@ -110,6 +110,19 @@ Deno.serve(async (req) => {
       if (kind === "booking_new") { title = "New booking"; text = `${who} · ${whenAppointment(body.appointment_at as string | null, body.booking_date as string, body.booking_time as string)}${guests}`; }
       if (kind === "booking_cancelled") { title = "Booking cancelled"; text = `${who} cancelled ${when(body.booking_date as string, body.booking_time as string)}`; }
       if (kind === "booking_moved") { title = "Booking moved"; text = `${who} moved to ${when(body.booking_date as string, body.booking_time as string)}`; }
+    } else if (kind === "subscription_expiring") {
+      const daysBefore = Number(body.days_before);
+      if (![1, 5].includes(daysBefore)) return json({ error: "Invalid subscription reminder window" }, 400);
+      const { data: store } = await admin.from("stores")
+        .select("profile_id, store_name, subscription_expires_at")
+        .eq("id", body.store_id).maybeSingle();
+      if (!store?.profile_id || !store.subscription_expires_at || Date.parse(store.subscription_expires_at) <= Date.now()) {
+        return json({ sent: 0, note: "Shop subscription is no longer active" });
+      }
+      ownerId = store.profile_id;
+      title = daysBefore === 1 ? "Your BOOK.NOW subscription expires tomorrow" : "Your BOOK.NOW subscription expires in 5 days";
+      text = `${clean(store.store_name, 50) || "Your shop"}: renew your R149 subscription to keep your shop visible and bookable. Your shop stays active until its current expiry while proof is reviewed.`;
+      url = "vendor.html";
     } else if (kind === "payment_proof") {
       const { data: store } = await admin.from("stores").select("store_name").eq("id", body.store_id).maybeSingle();
       ownerId = cfg.founder_user_id ?? null;
@@ -224,7 +237,7 @@ Deno.serve(async (req) => {
     let onesignalError: string | null = null;
     const onesignalAppId = Deno.env.get("ONESIGNAL_APP_ID");
     const onesignalRestKey = Deno.env.get("ONESIGNAL_REST_API_KEY");
-    const vendorKinds = ["booking_new", "booking_cancelled", "booking_moved", "payment_proof", "shop_report", "founder_booking_new", "founder_shop_registered", "founder_support_message", "partner_support_message", "test"];
+    const vendorKinds = ["booking_new", "booking_cancelled", "booking_moved", "payment_proof", "shop_report", "founder_booking_new", "founder_shop_registered", "founder_support_message", "partner_support_message", "subscription_expiring", "test"];
     if (ownerId && vendorKinds.includes(kind) && onesignalAppId && onesignalRestKey) {
       try {
         const osResponse = await fetch("https://api.onesignal.com/notifications", {
