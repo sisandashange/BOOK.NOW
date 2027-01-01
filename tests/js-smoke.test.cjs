@@ -239,6 +239,9 @@ const serviceWorker = read("sw.js");
 assert.ok(serviceWorker.includes('"./tutorial.js"'), "Offline app shell must cache the interactive tutorial script");
 assert.ok(/booknow-shell-v43/.test(serviceWorker), "Service-worker cache version must change when core assets change");
 
+for (const page of ["index.html", "manage.html", "store.html", "vendor.html", "account.html"]) {
+  assert.ok(read(page).includes("@supabase/supabase-js@2.121.0/dist/umd/supabase.js"), page + " must use the pinned current Supabase browser SDK");
+}
 const i18n = read("i18n.js");
 assert.ok(i18n.includes("Object.prototype.hasOwnProperty.call(D, text)"));
 
