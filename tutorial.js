@@ -20,6 +20,8 @@ customer:[
 ["Manage a guest booking","#customer-drawer a[href='manage.html']","Find a booking made without signing in using its reference and phone number."],
 ["Privacy policy","#customer-drawer a[href='privacy.html']","Read how BOOK.NOW handles personal information."],
 ["Terms of use","#customer-drawer a[href='terms.html']","Read the rules for using BOOK.NOW."],
+["Contact BOOK.NOW support",'#customer-drawer a[href^="mailto:"]',"Email BOOK.NOW if you need help with a booking, payment or account."],
+["WhatsApp BOOK.NOW support",'#customer-drawer a[href^="https://wa.me/27813705158"]',"Open WhatsApp to contact BOOK.NOW support. Include your booking reference when asking about a booking."],
 ["Partner portal","#customer-drawer a[href='vendor.html']","Open the separate business-owner portal."],
 ["Get the app","#customer-drawer a[href='apps.html']","See the Android apps and installation instructions."],
 ["Desktop view","#booknow-view-mode-toggle","Switch the customer website between mobile and desktop layouts."]
