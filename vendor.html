@@ -2367,6 +2367,27 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     }));
   }
 
+  async function processCancellationRequest(requestId, action) {
+    const label = action === "refund_paid" ? "refund sent" : "store credit issued";
+    const note = prompt("Optional: add a refund reference or store-credit details for your records.", "");
+    if (note === null) return;
+    try {
+      const { data, error } = await db.rpc("process_store_cancellation_request", {
+        p_request_id: requestId, p_action: action, p_note: note
+      });
+      if (error) throw error;
+      if (!data || data.success === false) {
+        showToast(data?.message || "Could not update this request.", "error");
+        return;
+      }
+      showToast("Marked as " + label + ".", "success");
+      await loadOrders();
+    } catch (error) {
+      console.error("Cancellation request update failed:", error);
+      showToast("Could not update the request. Please try again.", "error");
+    }
+  }
+
   async function loadOrders() {
     if (!activeVendor) return false;
     if (bookingLoadBusy) {
@@ -2393,6 +2414,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         all.push(...(page || []));
         if (!page || page.length < 500) break;
       }
+
+      const { data: cancellationRequests, error: cancellationError } = await db
+        .from("booking_cancellation_requests")
+        .select("id,booking_id,requested_option,amount,status,requested_at")
+        .eq("store_id", requestStoreId)
+        .order("requested_at", { ascending: false });
+      if (cancellationError) throw cancellationError;
+      if (!activeVendor || activeVendor.id !== requestStoreId) return false;
+      const cancellationByBooking = new Map((cancellationRequests || []).map(request => [request.booking_id, request]));
 
       const foodByBooking = new Map();
       for (let offset = 0; offset < all.length; offset += 500) {
@@ -2503,6 +2533,23 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
           h("span", { class: "queue-pill", text: b.booking_time ? "TIME " + b.booking_time : "BOOKING #" + (b.queue_number || "1") }));
 
         const card = h("div", { class: "order-card" }, h("div", { class: "order-top" }, left, h("div", {}, h("div", { class: "order-price", text: money(bookingPrice(b)) }))));
+        const cancellation = cancellationByBooking.get(b.id);
+        if (cancellation) {
+          const isRefund = cancellation.requested_option === "refund";
+          const requestBox = h("div", { style: "margin-top:10px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc" },
+            h("div", { style: "font-weight:800;font-size:12px;margin-bottom:5px", text: isRefund ? "CUSTOMER REQUESTED A REFUND" : "CUSTOMER REQUESTED STORE CREDIT" }),
+            h("div", { style: "font-size:12px;line-height:1.5", text: "Amount: " + money(cancellation.amount) }),
+            h("div", { style: "font-size:12px;line-height:1.5", text: cancellation.status === "pending" ? (isRefund ? "Pending — return payment within 3–5 working days." : "Pending — issue store credit to the customer.") : (isRefund ? "Refund marked as paid." : "Store credit marked as issued.") }));
+          if (cancellation.status === "pending") {
+            requestBox.appendChild(h("button", {
+              class: "btn-action btn-confirm",
+              style: "margin-top:8px",
+              text: isRefund ? "Mark refund as paid" : "Mark store credit as issued",
+              onclick: () => processCancellationRequest(cancellation.id, isRefund ? "refund_paid" : "credit_issued")
+            }));
+          }
+          card.appendChild(requestBox);
+        }
 
         if (st !== "COMPLETED" && st !== "CANCELLED") {
           const actions = h("div", { class: "order-actions" });
