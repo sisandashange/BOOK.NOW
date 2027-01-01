@@ -6,6 +6,9 @@ on:
     paths:
       - "supabase/migrations/20261119074731_booking_reference_attempt_limiter.sql"
       - "supabase/migrations/20261123055910_preserve_payment_reference_when_rescheduling.sql"
+      - "supabase/migrations/20270101120300_harden_guest_booking_reference_rate_limits.sql"
+      - "supabase/migrations/20270101120400_fix_booking_reference_rate_limit_cap.sql"
+      - "supabase/migrations/20270101120500_scope_guest_booking_throttle_to_phone_identity.sql"
       - "supabase/tests/booking_reference_attempt_limiter_ci.sql"
       - ".github/workflows/booking-reference-limiter-tests.yml"
   push:
@@ -53,13 +56,13 @@ jobs:
           DB="postgresql://postgres@localhost:5432/booknow_ci"
           psql "$DB" --set ON_ERROR_STOP=1 --command "
             INSERT INTO private.booking_reference_attempts(ref_fingerprint, window_started, failures)
-            VALUES (private.booking_reference_fingerprint('BN-CITEST1'), now(), 1)
+            VALUES (private.booking_reference_fingerprint('BN-CITEST1:829999999'), now(), 1)
             ON CONFLICT (ref_fingerprint) DO UPDATE
             SET window_started = now(), failures = 1;
           "
           # Session one makes a real failed customer RPC, then deliberately
           # keeps its transaction open so session two must wait on the same
-          # reference-scoped advisory lock before checking and recording.
+          # reference-and-phone-scoped advisory lock before checking and recording.
           psql "$DB" --set ON_ERROR_STOP=1 --command "
             BEGIN;
             SELECT count(*) FROM public.find_my_booking('BN-CITEST1', '0829999999');
@@ -79,7 +82,7 @@ jobs:
           FAILURES=$(psql "$DB" --tuples-only --no-align --set ON_ERROR_STOP=1 --command "
             SELECT failures
             FROM private.booking_reference_attempts
-            WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+            WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
           ")
           echo "Final shared failure count: $FAILURES"
           test "$FAILURES" = "3"
