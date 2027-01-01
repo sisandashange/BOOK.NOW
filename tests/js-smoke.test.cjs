@@ -228,7 +228,8 @@ assert.ok(!/event\.waitUntil\(caches\.open\(CACHE\)/.test(sw));
 
 const tutorial = read("tutorial.js");
 assert.ok(tutorial.includes("#bn-tutorial-spot") && tutorial.includes("scrollIntoView"), "Tutorial must spotlight and scroll to real controls");
-assert.ok(tutorial.includes("#customer-drawer") && tutorial.includes("customer-drawer-backdrop"), "Customer tutorial must open and explain the navigation drawer");
+assert.ok(tutorial.includes("#customer-menu-toggle") && tutorial.includes("#customer-drawer") && tutorial.includes("customer-drawer-backdrop"), "Customer tutorial must open and explain the navigation drawer");
+assert.ok(read("customer-account.js").includes("customer-menu-toggle"), "Customer pages must provide a visible accessible drawer toggle");
 assert.ok(tutorial.includes("#tab-orders-btn") && tutorial.includes("#tab-support-btn"), "Partner tutorial must cover the real dashboard tabs");
 assert.ok(tutorial.includes("#find-btn") && tutorial.includes("#actions"), "Booking management tutorial must cover lookup and booking actions");
 assert.ok(tutorial.includes("booknow_tutorial_v2_"), "Interactive tutorial completion must be stored separately from the old text tour");
