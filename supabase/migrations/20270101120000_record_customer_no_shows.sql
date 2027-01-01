@@ -21,9 +21,10 @@ BEGIN
        OR OLD.appointment_at + make_interval(mins => greatest(coalesce(OLD.duration_minutes, 30), 30) + 15) > now() THEN
       RAISE EXCEPTION 'A no-show can only be recorded after the appointment duration and 15-minute grace period.';
     END IF;
-    IF auth.uid() IS NULL OR NEW.no_show_by IS DISTINCT FROM auth.uid() THEN
+    IF auth.uid() IS NULL THEN
       RAISE EXCEPTION 'A no-show must be recorded by the signed-in shop account.';
     END IF;
+    NEW.no_show_by := auth.uid();
     NEW.no_show_at := now();
   ELSIF OLD.status = 'no_show' AND NEW.status = 'no_show'
         AND (NEW.no_show_at IS DISTINCT FROM OLD.no_show_at OR NEW.no_show_by IS DISTINCT FROM OLD.no_show_by) THEN
