@@ -295,6 +295,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   <div id="hidden-notice" role="alert" style="display:none;background:#fef2f2;border-bottom:1px solid #fecaca;color:#991b1b;padding:12px 16px;font-size:13px;line-height:1.5;font-weight:600"></div>
 
   <main class="container">
+    <section id="subscription-renewal-banner" class="card" style="display:none;margin-bottom:14px;border:1px solid #bfdbfe;background:#eff6ff">
+      <strong style="display:block;margin-bottom:5px">Subscription renewal</strong>
+      <p id="subscription-renewal-message" style="margin:0 0 10px;color:#334155;font-size:13px"></p>
+      <button type="button" class="btn-primary" id="subscription-renewal-open-btn" style="display:none">Renew subscription</button>
+    </section>
     <div class="stats-container">
       <div class="stat-box"><div class="stat-header"><i class="ph ph-currency-circle-dollar"></i> Vendor Net Revenue</div><div class="stat-value" id="stat-revenue">R0.00</div></div>
       <div class="stat-box"><div class="stat-header"><i class="ph ph-users"></i> Appointments Today</div><div class="stat-value" id="stat-count">0</div></div>
@@ -1570,6 +1575,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     $("save-biz-btn").addEventListener("click", saveBusiness);
     $("save-service-btn").addEventListener("click", saveService);
     $("subscription-submit-btn").addEventListener("click", submitSubscriptionProof);
+    $("subscription-renewal-open-btn").addEventListener("click", async () => {
+      await loadPlatformBank();
+      $("subscription-gate").style.display = "block";
+      $("subscription-heading").textContent = "Renew Monthly Subscription";
+      $("subscription-description").textContent = "Pay during the final 5 days. Your shop stays visible until its current expiry date while payment is reviewed.";
+      $("subscription-review-message").style.display = "none";
+      $("subscription-upload-section").style.display = "block";
+    });
     $("subscription-support-btn").addEventListener("click", () => {
       if (!activeVendor) return alert("Please select a shop first.");
       $("subscription-support-panel").style.display = "block";
@@ -2205,9 +2218,26 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     const main = document.querySelector("main.container");
 
     const expires = activeVendor.subscription_expires_at ? new Date(activeVendor.subscription_expires_at) : null;
-    if (activeVendor.status === "active" && expires && expires > new Date()) {
+    const now = new Date();
+    const isActive = activeVendor.status === "active" && expires && expires > now;
+    let pending = false;
+    try {
+      const { data } = await db.from("subscription_payment_requests").select("status").eq("store_id", activeVendor.id).eq("status", "PENDING").limit(1);
+      pending = !!(data && data.length);
+    } catch (error) { console.warn("Could not check pending renewal:", error); }
+    const renewalBanner = $("subscription-renewal-banner");
+    const renewalMessage = $("subscription-renewal-message");
+    const renewalButton = $("subscription-renewal-open-btn");
+    if (isActive) {
       gate.style.display = "none";
       main.style.display = "block";
+      const daysLeft = Math.ceil((expires.getTime() - now.getTime()) / 86400000);
+      const renewalEligible = daysLeft <= 5;
+      renewalBanner.style.display = renewalEligible ? "block" : "none";
+      renewalButton.style.display = renewalEligible && !pending ? "inline-flex" : "none";
+      renewalMessage.textContent = pending
+        ? "Your renewal payment proof is under review. Your shop remains visible and can keep receiving bookings until your current subscription expires. Approval will add 30 days after your current expiry date."
+        : "Your subscription expires in " + daysLeft + " day(s). You can pay now; your shop will stay visible while the payment is reviewed. Approved renewals add 30 days after your current expiry date.";
       if (supportChatMode === "subscription" && supportChat) { supportChat.destroy(); supportChat = null; supportChatMode = null; }
       $("subscription-support-panel").style.display = "none";
       const subNote = $("wallet-subscription-note");
@@ -2216,6 +2246,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       return;
     }
 
+    renewalBanner.style.display = "none";
     gate.style.display = "block";
     main.style.display = "none";
     if (supportChatMode === "dashboard" && supportChat) { supportChat.destroy(); supportChat = null; supportChatMode = null; }
@@ -2230,11 +2261,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     $("subscription-reference").textContent = subRef(activeVendor);
     $("subscription-amount").textContent = money(amount);
 
-    let pending = activeVendor.status === "pending_approval";
-    try {
-      const { data } = await db.from("subscription_payment_requests").select("status").eq("store_id", activeVendor.id).eq("status", "PENDING").limit(1);
-      if (data && data.length) pending = true;
-    } catch (_) {}
     $("subscription-review-message").style.display = pending ? "block" : "none";
     $("subscription-upload-section").style.display = pending ? "none" : "block";
   }
@@ -2706,12 +2732,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       if (reqErr) throw reqErr;
       requestSaved = true;
 
-      const { error: statusErr } = await db.from("stores").update({ status: "pending_approval", updated_at: new Date() }).eq("id", requestStoreId);
-      if (statusErr) throw statusErr;
-
-      if (activeVendor && activeVendor.id === requestStoreId) activeVendor.status = "pending_approval";
       input.value = "";
-      alert("Your application is under review. Your store will be activated within 24 hours once approved by the administrator.");
+      const stillActive = requestStore.subscription_expires_at && new Date(requestStore.subscription_expires_at) > new Date() && requestStore.status === "active";
+      alert(stillActive
+        ? "Your renewal proof is under review. Your shop stays visible and can continue receiving bookings until its current expiry date."
+        : "Your proof of payment is under review. Your shop will be restored within 24 hours once approved by the administrator.");
+      if (stillActive) {
+        gate.style.display = "none";
+        main.style.display = "block";
+      }
       await checkSubscriptionAndRender();
     } catch (err) {
       console.error("Subscription submission failed:", err);
@@ -2725,12 +2754,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       }
       if (requestSaved) {
         if (activeVendor && activeVendor.id === requestStoreId) {
-          activeVendor.status = "pending_approval";
           try { await checkSubscriptionAndRender(); } catch (refreshError) {
             console.warn("Payment proof saved; subscription screen refresh will retry:", refreshError);
           }
         }
-        alert("Your proof of payment was received and is awaiting founder review.");
+        alert("Your proof of payment was received and is awaiting founder review. If your current subscription is still active, your shop remains visible until it expires.");
       } else if (err.code === "23505") {
         alert("A payment proof for this shop is already waiting for review. Please wait for the founder's decision.");
       } else {
