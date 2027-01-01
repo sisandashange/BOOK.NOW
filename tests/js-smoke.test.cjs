@@ -229,6 +229,7 @@ assert.ok(noShowMigration.includes("no_show_at timestamptz") && noShowMigration.
 assert.ok(noShowMigration.includes("does not automatically restrict the customer"), "No-show audit fields must explicitly avoid customer penalties");
 assert.ok(noShowMigration.includes("OLD.appointment_at + make_interval") && noShowMigration.includes("15-minute grace period"), "The database must enforce appointment duration plus a 15-minute no-show grace period");
 assert.ok(noShowMigration.includes("NEW.no_show_by IS DISTINCT FROM auth.uid()"), "No-show records must be attributed to the authenticated shop account");
+assert.ok(noShowMigration.includes("NEW.no_show_at := now()"), "No-show audit timestamps must be assigned by the database, not the client");
 assert.ok(vendor.includes("available.length + reservedForMe.length"));
 
 assert.ok(manage.includes('e.key === "ArrowRight"'));
