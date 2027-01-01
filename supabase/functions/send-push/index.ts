@@ -2,7 +2,7 @@
 // Shops and the founder: new bookings, cancellations, moved bookings, payment proofs, shop reports.
 // Customers (if they turned alerts on for a booking): confirmed, 2-hour reminder, thanks and review invite.
 // Called only by the database (it must send the shared secret). It is not a public endpoint.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import webpush from "npm:web-push@3.6.7";
 
 const FOUNDER_DASHBOARD_URL = "https://sisandashange.github.io/founder.app/founder.html";
