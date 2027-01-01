@@ -233,6 +233,9 @@ assert.ok(read("customer-account.js").includes("customer-menu-toggle"), "Custome
 assert.ok(tutorial.includes("#tab-orders-btn") && tutorial.includes("#tab-support-btn"), "Partner tutorial must cover the real dashboard tabs");
 assert.ok(tutorial.includes("#find-btn") && tutorial.includes("#actions"), "Booking management tutorial must cover lookup and booking actions");
 assert.ok(tutorial.includes("booknow_tutorial_v2_"), "Interactive tutorial completion must be stored separately from the old text tour");
+const serviceWorker = read("sw.js");
+assert.ok(serviceWorker.includes('"./tutorial.js"'), "Offline app shell must cache the interactive tutorial script");
+assert.ok(/booknow-shell-v43/.test(serviceWorker), "Service-worker cache version must change when core assets change");
 
 const i18n = read("i18n.js");
 assert.ok(i18n.includes("Object.prototype.hasOwnProperty.call(D, text)"));
