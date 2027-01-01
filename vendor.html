@@ -2232,7 +2232,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       gate.style.display = "none";
       main.style.display = "block";
       const daysLeft = Math.ceil((expires.getTime() - now.getTime()) / 86400000);
-      const renewalEligible = daysLeft <= 5;
+      const renewalEligible = expires.getTime() - now.getTime() <= 5 * 86400000;
       renewalBanner.style.display = renewalEligible ? "block" : "none";
       renewalButton.style.display = renewalEligible && !pending ? "inline-flex" : "none";
       renewalMessage.textContent = pending
