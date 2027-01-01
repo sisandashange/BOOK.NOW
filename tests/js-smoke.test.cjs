@@ -234,6 +234,9 @@ assert.ok(tutorial.includes("#tab-orders-btn") && tutorial.includes("#tab-suppor
 assert.ok(tutorial.includes("#find-btn") && tutorial.includes("#actions"), "Booking management tutorial must cover lookup and booking actions");
 assert.ok(tutorial.includes("booknow_tutorial_v2_"), "Interactive tutorial completion must be stored separately from the old text tour");
 
+for (const page of ["index.html", "manage.html", "store.html", "vendor.html", "account.html"]) {
+  assert.ok(read(page).includes("@supabase/supabase-js@2.121.0/dist/umd/supabase.js"), page + " must use the pinned current Supabase browser SDK");
+}
 const i18n = read("i18n.js");
 assert.ok(i18n.includes("Object.prototype.hasOwnProperty.call(D, text)"));
 
