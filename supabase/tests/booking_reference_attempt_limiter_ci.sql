@@ -130,7 +130,7 @@ BEGIN
   SELECT count(*) INTO v_found FROM public.find_my_booking('BN-CITEST1', '0821234567');
   IF v_found <> 1 THEN RAISE EXCEPTION 'Correct identity lookup did not return the synthetic booking'; END IF;
   SELECT count(*) INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1 THEN RAISE EXCEPTION 'Correct identity unexpectedly shared/cleared the wrong-phone counter'; END IF;
 
   -- A successful reschedule must preserve the existing EFT/payment reference.
@@ -159,63 +159,63 @@ BEGIN
   PERFORM private.booking_reference_clear('BN-CITEST1:829999999');
   PERFORM * FROM public.cancel_my_booking('BN-CITEST1', '0829999999');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1 THEN RAISE EXCEPTION 'cancel_my_booking did not record a failed identity'; END IF;
 
-  PERFORM private.booking_reference_clear('BN-CITEST1');
+  PERFORM private.booking_reference_clear('BN-CITEST1:829999999');
   PERFORM public.reschedule_my_booking('BN-CITEST1', '0829999999', current_date + 2, '11:00');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1 THEN RAISE EXCEPTION 'reschedule_my_booking did not record a failed identity'; END IF;
 
-  PERFORM private.booking_reference_clear('BN-CITEST1');
+  PERFORM private.booking_reference_clear('BN-CITEST1:829999999');
   PERFORM * FROM public.get_booking_receipt_v2('BN-CITEST1', '0829999999');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1 THEN RAISE EXCEPTION 'get_booking_receipt_v2 did not record a failed identity'; END IF;
 
-  PERFORM private.booking_reference_clear('BN-CITEST1');
+  PERFORM private.booking_reference_clear('BN-CITEST1:829999999');
   PERFORM * FROM public.get_my_payment_details('BN-CITEST1', '0829999999');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1 THEN RAISE EXCEPTION 'get_my_payment_details did not record a failed identity'; END IF;
 
-  PERFORM private.booking_reference_clear('BN-CITEST1');
+  PERFORM private.booking_reference_clear('BN-CITEST1:829999999');
   PERFORM * FROM public.get_payment_details('BN-CITEST1', '0829999999');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1 THEN RAISE EXCEPTION 'get_payment_details did not record a failed identity'; END IF;
 
-  PERFORM private.booking_reference_clear('BN-CITEST1');
+  PERFORM private.booking_reference_clear('BN-CITEST1:829999999');
   PERFORM public.submit_review('BN-CITEST1', '0829999999', 5, 'CI wrong identity');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1 THEN RAISE EXCEPTION 'submit_review did not record a failed identity'; END IF;
 
-  PERFORM private.booking_reference_clear('BN-CITEST1');
+  PERFORM private.booking_reference_clear('BN-CITEST1:829999999');
   PERFORM public.save_my_booking_push(
     'BN-CITEST1', '0829999999',
     'https://fcm.googleapis.com/fcm/send/ci-test-endpoint',
     'abcdefghijklmnopqrstuv', 'abcdefghijk', 'CI test'
   );
   SELECT failures INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1 THEN RAISE EXCEPTION 'save_my_booking_push did not record a failed identity'; END IF;
 
   -- Valid identity followed by a business-rule rejection must not count as a
   -- failed identity. A completed booking cannot be cancelled.
-  PERFORM private.booking_reference_clear('BN-CITEST1');
+  PERFORM private.booking_reference_clear('BN-CITEST1:821234567');
   UPDATE public.bookings SET status = 'completed' WHERE id = v_id;
   PERFORM public.cancel_my_booking('BN-CITEST1', '0821234567');
   SELECT count(*) INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:821234567');
   IF v_count <> 0 THEN RAISE EXCEPTION 'Business-rule rejection incorrectly counted as failed identity'; END IF;
   UPDATE public.bookings SET status = 'confirmed' WHERE id = v_id;
 
   -- A valid booking with no configured bank details is still a valid identity.
   PERFORM * FROM public.get_my_payment_details('BN-CITEST1', '0821234567');
   SELECT count(*) INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:821234567');
   IF v_count <> 0 THEN RAISE EXCEPTION 'Missing bank details incorrectly counted as failed identity'; END IF;
 
   -- Every one of the eight customer RPC definitions must call the shared limiter.
@@ -238,7 +238,7 @@ BEGIN
   PERFORM private.booking_reference_record_failure('BN-CITEST1:829999999');
   UPDATE private.booking_reference_attempts
   SET window_started = now() - interval '16 minutes'
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   v_started := clock_timestamp();
   PERFORM private.booking_reference_throttle('BN-CITEST1:829999999');
   v_elapsed := extract(epoch FROM clock_timestamp() - v_started);
@@ -246,9 +246,9 @@ BEGIN
 
   -- The throttle delay leaves headroom under the 3-second anon API timeout.
   UPDATE private.booking_reference_attempts SET failures = 1000, window_started = now()
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   v_started := clock_timestamp();
-  PERFORM private.booking_reference_throttle('BN-CITEST1');
+  PERFORM private.booking_reference_throttle('BN-CITEST1:829999999');
   v_elapsed := extract(epoch FROM clock_timestamp() - v_started);
   IF v_elapsed < 1.6 OR v_elapsed > 2.4 THEN
     RAISE EXCEPTION 'Throttle cap outside expected range: % seconds', v_elapsed;
@@ -256,14 +256,14 @@ BEGIN
 
   -- Failure counts remain bounded and a genuine customer is never locked out by
   -- another phone identity's failures, even after that counter reaches its maximum.
-  PERFORM private.booking_reference_record_failure('BN-CITEST1');
+  PERFORM private.booking_reference_record_failure('BN-CITEST1:829999999');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1000 THEN RAISE EXCEPTION 'Failure counter exceeded its maximum: %', v_count; END IF;
   SELECT count(*) INTO v_found FROM public.find_my_booking('BN-CITEST1', '0821234567');
   IF v_found <> 1 THEN RAISE EXCEPTION 'Correct customer was blocked after repeated failures'; END IF;
   SELECT count(*) INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1000 THEN RAISE EXCEPTION 'Successful lookup changed another phone identity counter'; END IF;
 
   -- Existing public RPC remains callable by anon; private objects/helpers do not.
