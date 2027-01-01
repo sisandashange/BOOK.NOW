@@ -221,6 +221,7 @@ assert.ok(vendor.includes('db.from("store_bank_details")'));
 assert.ok(!vendor.includes('db.from("stores").update({\n          bank_name'));
 assert.ok(vendor.includes("Reserved for you · Accept to confirm the assignment"));
 assert.ok(vendor.includes('text: "Record no-show"') && vendor.includes('appointmentEnd < new Date()'), "Shops may record a no-show only after the appointment duration and a grace period");
+assert.ok(vendor.includes('st !== "NO_SHOW"'), "A recorded no-show must not continue showing confirm, complete or payment actions as if still active");
 assert.ok(vendor.includes('no_show_at: new Date().toISOString()') && vendor.includes('no_show_by:'), "No-show records must include who recorded them and when");
 assert.ok(vendor.includes('does not automatically block or penalise the customer'), "No-show records must not automatically punish customers");
 const noShowMigration = read("supabase/migrations/20270101120000_record_customer_no_shows.sql");
