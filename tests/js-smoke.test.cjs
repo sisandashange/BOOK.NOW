@@ -223,7 +223,7 @@ assert.ok(vendor.includes("Reserved for you · Accept to confirm the assignment"
 assert.ok(vendor.includes('text: "Record no-show"') && vendor.includes('appointmentEnd < new Date()'), "Shops may record a no-show only after the appointment duration and a grace period");
 assert.ok(vendor.includes('st !== "NO_SHOW"'), "A recorded no-show must not continue showing confirm, complete or payment actions as if still active");
 assert.ok(vendor.includes('status !== "CANCELLED" && status !== "NO_SHOW"') && vendor.includes('text: "Record no-show"'), "Booking search must also allow shops to record overdue no-shows without showing active actions afterward");
-assert.ok(vendor.includes('no_show_at: new Date().toISOString()') && vendor.includes('no_show_by:'), "No-show records must include who recorded them and when");
+assert.ok(read("supabase/migrations/20270101120000_record_customer_no_shows.sql").includes("NEW.no_show_at := now()") && read("supabase/migrations/20270101120000_record_customer_no_shows.sql").includes("NEW.no_show_by := auth.uid()"), "No-show records must include a database-owned timestamp and authenticated actor");
 assert.ok(vendor.includes('does not automatically block or penalise the customer'), "No-show records must not automatically punish customers");
 const noShowMigration = read("supabase/migrations/20270101120000_record_customer_no_shows.sql");
 assert.ok(noShowMigration.includes("no_show_at timestamptz") && noShowMigration.includes("no_show_by uuid"), "No-show records must be auditable in the database");
