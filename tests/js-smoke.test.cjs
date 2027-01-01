@@ -121,7 +121,7 @@ assert.ok(sendPush.includes('const FOUNDER_DASHBOARD_URL = "https://sisandashang
   (sendPush.match(/url = FOUNDER_DASHBOARD_URL;/g) || []).length === 5,
   "All founder notifications must open the separate Founder Dashboard rather than a missing BOOK.NOW page");
 assert.ok(sendPush.includes('kind === "subscription_expiring"') && sendPush.includes('"subscription_expiring"'), "Partner subscription-expiry alerts must be sent through the existing secure push function");
-const subscriptionReminderMigration = read("supabase/migrations/20270101103000_subscription_expiry_reminders.sql");
+const subscriptionReminderMigration = read("supabase/migrations/20270101120100_subscription_expiry_reminders.sql");
 assert.ok(subscriptionReminderMigration.includes("private.send_subscription_expiry_reminders()") && subscriptionReminderMigration.includes("'0 */6 * * *'"), "Subscription expiry reminders must run on a scheduled six-hour cadence");
 assert.ok(subscriptionReminderMigration.includes("days_before IN (1, 5)") && subscriptionReminderMigration.includes("UNIQUE (store_id, subscription_expires_at, days_before)"), "Each shop must receive at most one reminder at each expiry milestone");
 assert.ok(subscriptionReminderMigration.includes("h.content::jsonb ->> 'onesignal_sent'") && subscriptionReminderMigration.includes("h.content::jsonb ->> 'sent'"), "Reminder delivery must be acknowledged only when a push channel accepted it");
@@ -223,7 +223,7 @@ assert.ok(vendor.includes("Reserved for you · Accept to confirm the assignment"
 assert.ok(vendor.includes('text: "Record no-show"') && vendor.includes('appointmentEnd < new Date()'), "Shops may record a no-show only after the appointment duration and a grace period");
 assert.ok(vendor.includes('no_show_at: new Date().toISOString()') && vendor.includes('no_show_by:'), "No-show records must include who recorded them and when");
 assert.ok(vendor.includes('does not automatically block or penalise the customer'), "No-show records must not automatically punish customers");
-const noShowMigration = read("supabase/migrations/20270101101500_record_customer_no_shows.sql");
+const noShowMigration = read("supabase/migrations/20270101120000_record_customer_no_shows.sql");
 assert.ok(noShowMigration.includes("no_show_at timestamptz") && noShowMigration.includes("no_show_by uuid"), "No-show records must be auditable in the database");
 assert.ok(noShowMigration.includes("does not automatically restrict the customer"), "No-show audit fields must explicitly avoid customer penalties");
 assert.ok(noShowMigration.includes("OLD.appointment_at + make_interval") && noShowMigration.includes("15-minute grace period"), "The database must enforce appointment duration plus a 15-minute no-show grace period");
