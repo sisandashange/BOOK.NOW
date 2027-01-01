@@ -90,6 +90,9 @@ CREATE OR REPLACE FUNCTION public.validate_booking_slot(
 \ir ../migrations/20261119074731_booking_reference_attempt_limiter.sql
 \ir ../migrations/20261119192024_booking_reference_throttle_timeout_fix.sql
 \ir ../migrations/20261123055910_preserve_payment_reference_when_rescheduling.sql
+\ir ../migrations/20270101120300_harden_guest_booking_reference_rate_limits.sql
+\ir ../migrations/20270101120400_fix_booking_reference_rate_limit_cap.sql
+\ir ../migrations/20270101120500_scope_guest_booking_throttle_to_phone_identity.sql
 
 DO $$
 DECLARE
@@ -120,15 +123,15 @@ BEGIN
   -- Wrong phone against an existing reference records one failure.
   PERFORM * FROM public.find_my_booking('BN-CITEST1', '0829999999');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1 THEN RAISE EXCEPTION 'Expected one recorded failed attempt, got %', v_count; END IF;
 
-  -- Correct identity remains usable and clears the counter.
+  -- Correct identity remains usable without sharing the wrong-phone counter.
   SELECT count(*) INTO v_found FROM public.find_my_booking('BN-CITEST1', '0821234567');
   IF v_found <> 1 THEN RAISE EXCEPTION 'Correct identity lookup did not return the synthetic booking'; END IF;
   SELECT count(*) INTO v_count FROM private.booking_reference_attempts
   WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
-  IF v_count <> 0 THEN RAISE EXCEPTION 'Successful identity check did not clear failures'; END IF;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Correct identity unexpectedly shared/cleared the wrong-phone counter'; END IF;
 
   -- A successful reschedule must preserve the existing EFT/payment reference.
   v_reschedule := public.reschedule_my_booking('BN-CITEST1', '0821234567', current_date + 2, '11:00');
@@ -144,16 +147,16 @@ BEGIN
     RAISE EXCEPTION 'Reschedule response did not return the original payment reference.';
   END IF;
 
-  -- Unknown references must never create limiter rows.
+  -- Unknown references also receive a bounded identity-scoped limiter row.
   PERFORM * FROM public.find_my_booking('BN-NOTREAL', '0829999999');
   SELECT count(*) INTO v_count FROM private.booking_reference_attempts
-  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-NOTREAL');
-  IF v_count <> 0 THEN RAISE EXCEPTION 'Unknown reference was persisted'; END IF;
+  WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-NOTREAL:829999999');
+  IF v_count <> 1 THEN RAISE EXCEPTION 'Unknown reference was not counted'; END IF;
 
 
   -- Exercise the other seven public RPCs with a wrong phone. Every RPC must
-  -- share the same reference fingerprint and increment the same failure row.
-  PERFORM private.booking_reference_clear('BN-CITEST1');
+  -- share the same reference+phone fingerprint and increment the same failure row.
+  PERFORM private.booking_reference_clear('BN-CITEST1:829999999');
   PERFORM * FROM public.cancel_my_booking('BN-CITEST1', '0829999999');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
   WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
@@ -232,12 +235,12 @@ BEGIN
   END IF;
 
   -- Stale 15-minute window must not impose a delay.
-  PERFORM private.booking_reference_record_failure('BN-CITEST1');
+  PERFORM private.booking_reference_record_failure('BN-CITEST1:829999999');
   UPDATE private.booking_reference_attempts
   SET window_started = now() - interval '16 minutes'
   WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
   v_started := clock_timestamp();
-  PERFORM private.booking_reference_throttle('BN-CITEST1');
+  PERFORM private.booking_reference_throttle('BN-CITEST1:829999999');
   v_elapsed := extract(epoch FROM clock_timestamp() - v_started);
   IF v_elapsed > 0.5 THEN RAISE EXCEPTION 'Expired window still delayed request: % seconds', v_elapsed; END IF;
 
@@ -251,8 +254,8 @@ BEGIN
     RAISE EXCEPTION 'Throttle cap outside expected range: % seconds', v_elapsed;
   END IF;
 
-  -- Failure counts remain bounded and a genuine customer is never locked out,
-  -- even after the counter reaches its configured maximum.
+  -- Failure counts remain bounded and a genuine customer is never locked out by
+  -- another phone identity's failures, even after that counter reaches its maximum.
   PERFORM private.booking_reference_record_failure('BN-CITEST1');
   SELECT failures INTO v_count FROM private.booking_reference_attempts
   WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
@@ -261,7 +264,7 @@ BEGIN
   IF v_found <> 1 THEN RAISE EXCEPTION 'Correct customer was blocked after repeated failures'; END IF;
   SELECT count(*) INTO v_count FROM private.booking_reference_attempts
   WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1');
-  IF v_count <> 0 THEN RAISE EXCEPTION 'Successful lookup after repeated failures did not clear counter'; END IF;
+  IF v_count <> 1000 THEN RAISE EXCEPTION 'Successful lookup changed another phone identity counter'; END IF;
 
   -- Existing public RPC remains callable by anon; private objects/helpers do not.
   IF NOT has_schema_privilege('anon', 'private', 'USAGE') THEN
