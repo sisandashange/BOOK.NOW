@@ -255,6 +255,7 @@ assert.ok(store.includes("sessionStorage.removeItem(pendingReference.storageKey)
 assert.ok(read("customer-account.js").includes("customer-menu-toggle"), "Customer pages must provide a visible accessible drawer toggle");
 assert.ok(read("customer-account.js").includes("mailto:mfanarhshange43@gmail.com?subject=BOOK.NOW%20support%20request") && read("customer-account.js").includes("wa.me/27813705158"), "Customer drawer must expose the official BOOK.NOW support email and WhatsApp contact");
 assert.ok(tutorial.includes("Contact BOOK.NOW support") && tutorial.includes("WhatsApp BOOK.NOW support"), "Customer walkthrough must explain both platform support routes");
+assert.ok(tutorial.includes("Record a no-show") && tutorial.includes("five days and one day before expiry"), "Partner walkthrough must explain no-show recording and subscription reminders");
 assert.ok(tutorial.includes("#tab-orders-btn") && tutorial.includes("#tab-support-btn"), "Partner tutorial must cover the real dashboard tabs");
 assert.ok(tutorial.includes("#find-btn") && tutorial.includes("#actions"), "Booking management tutorial must cover lookup and booking actions");
 assert.ok(tutorial.includes("booknow_tutorial_v2_"), "Interactive tutorial completion must be stored separately from the old text tour");
