@@ -48,7 +48,7 @@ booking:[
 ["Payment method","#pay-method-eft, #pay-method-cash","Choose direct EFT or cash, depending on the options offered by the shop. BOOK.NOW does not hold your payment."],
 ["Confirm your booking","#confirm-booking-btn","Review all details before confirming. The tutorial will not press this button or create a booking."],
 ["Customer menu","#customer-menu-toggle","Use the Menu button in the top navigation to open your customer drawer and find your account, saved shops and booking management."]
-
+],
 partner:[
 ["Partner sign in","#auth-email","Enter the email address for your business account."],
 ["Password","#auth-password","Enter your password. Keep it private."],
