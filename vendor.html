@@ -2492,7 +2492,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         }
       });
 
-      const todays = all.filter(b => apptDay(b) === today).sort(byTime);
+      // Keep outstanding refund/credit requests visible even when the cancelled
+      // appointment was on an earlier day.
+      const todays = all.filter(b => apptDay(b) === today || cancellationByBooking.has(b.id)).sort(byTime);
       const upcoming = all.filter(b => apptDay(b) > today && String(b.status || "").toLowerCase() !== "cancelled")
         .sort((x, y) => apptDay(x).localeCompare(apptDay(y)) || byTime(x, y));
 
