@@ -2635,7 +2635,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     try {
       ownChanges.add(bookingId);
       let query = db.from("bookings").update(normalized === "no_show"
-        ? { status: "no_show", no_show_at: new Date().toISOString(), no_show_by: (await db.auth.getUser()).data.user?.id || null }
+        ? { status: "no_show" }
         : { status: normalized })
         .eq("id", bookingId).eq("store_id", activeVendor.id);
       if (normalized === "no_show") {
