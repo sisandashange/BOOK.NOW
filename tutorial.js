@@ -37,12 +37,18 @@ manage:[
 ["Contact the shop","#wa-shop","Where shown, this opens WhatsApp to contact the business."]
 ],
 booking:[
-["Shop information",".store-header, .store-info, #store-name, h1","Check the business name, address and opening information."],
-["Services and menu","#services-list, .services-list, #service-list","Choose a service or menu item. Prices and durations are set by the business."],
-["Date and time","#booking-date, #booking-time, #date-select, #time-slots","Choose an available date and time. Full or closed slots cannot be selected."],
-["Booking details","#booking-form, #booking-modal, .booking-form","Enter the requested details. Shisanyama bookings may ask for guest count or takeaway."],
-["Confirm booking","#submit-booking, #book-now-btn, #confirm-booking","Review the details before submitting. This tutorial does not place a booking or make a payment."]
-],
+["Shop information","#store-hero-box","Check the business name, category, location, opening status and contact options before booking."],
+["Search the menu","#store-item-search","Search this shop's services or food menu by name."],
+["Services and menu items","#services-menu-box","Compare services or menu items, prices, photos and durations. Tap Book for a service. For Shisanyama, tap Add to order."],
+["Your Shisanyama order","#shisa-cart-box","For Shisanyama, review the items and total here. Then choose Reserve seats & order or Order takeaway. This section may not appear for salons or barbers."],
+["Booking form","#booking-modal","After choosing a service or opening Shisanyama checkout, this form appears. Enter your name and phone number, and choose a date and time."],
+["Choose a worker","#staff-choice-field","If the shop offers staff selection, choose a specific worker or leave Any available worker selected."],
+["Date and time","#booking-date, #booking-time","Choose an available appointment date and time. Full, closed or unavailable slots cannot be selected."],
+["Party size and takeaway","#party-field, #takeaway-field","Some Shisanyama bookings ask how many people are coming or whether the order is takeaway."],
+["Payment method","#pay-method-eft, #pay-method-cash","Choose direct EFT or cash, depending on the options offered by the shop. BOOK.NOW does not hold your payment."],
+["Confirm your booking","#confirm-booking-btn","Review all details before confirming. The tutorial will not press this button or create a booking."],
+["Customer menu","#customer-menu-toggle","Use the Menu button in the top navigation to open your customer drawer and find your account, saved shops and booking management."]
+
 partner:[
 ["Partner sign in","#auth-email","Enter the email address for your business account."],
 ["Password","#auth-password","Enter your password. Keep it private."],
