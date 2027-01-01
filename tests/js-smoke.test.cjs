@@ -240,6 +240,9 @@ assert.ok(read("store.html").includes('<script src="tutorial.js" defer></script>
 assert.ok(read("account.html").includes('<script src="tutorial.js" defer></script>'), "Customer account page must load the interactive tutorial");
 assert.ok(tutorial.includes("#customer-profile-form") && tutorial.includes("#customer-claim-form"), "Customer account tutorial must cover profile editing and guest booking linking");
 assert.ok(tutorial.includes("#services-menu-box") && tutorial.includes("#confirm-booking-btn"), "Shop tutorial must cover the real service menu and booking confirmation controls");
+assert.ok(store.includes("getPendingBookingReference") && store.includes("booknow_pending_booking_v1_"), "Customer booking attempts must reuse a stable reference after uncertain network failures");
+assert.ok(store.includes("alreadyCreatedReceipt") && store.includes('createError.code !== "23505"'), "Duplicate payment references must recover the original booking instead of creating a second one");
+assert.ok(store.includes("sessionStorage.removeItem(pendingReference.storageKey)"), "A recovered booking attempt must clear its temporary idempotency reference");
 assert.ok(read("customer-account.js").includes("customer-menu-toggle"), "Customer pages must provide a visible accessible drawer toggle");
 assert.ok(tutorial.includes("#tab-orders-btn") && tutorial.includes("#tab-support-btn"), "Partner tutorial must cover the real dashboard tabs");
 assert.ok(tutorial.includes("#find-btn") && tutorial.includes("#actions"), "Booking management tutorial must cover lookup and booking actions");
