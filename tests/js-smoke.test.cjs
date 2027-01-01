@@ -243,6 +243,11 @@ assert.ok(/booknow-shell-v43/.test(serviceWorker), "Service-worker cache version
 for (const page of ["index.html", "manage.html", "store.html", "vendor.html", "account.html"]) {
   assert.ok(read(page).includes("@supabase/supabase-js@2.121.0/dist/umd/supabase.js"), page + " must use the pinned current Supabase browser SDK");
 }
+for (const fn of ["send-push", "invite-staff", "manage-staff-access"]) {
+  const source = read("supabase/functions/" + fn + "/index.ts");
+  assert.ok(source.includes('npm:@supabase/supabase-js@2.121.0'), fn + " must pin the Supabase SDK version");
+  assert.ok(!source.includes('npm:@supabase/supabase-js@2"'), fn + " must not use a floating Supabase SDK version");
+}
 const i18n = read("i18n.js");
 assert.ok(i18n.includes("Object.prototype.hasOwnProperty.call(D, text)"));
 
