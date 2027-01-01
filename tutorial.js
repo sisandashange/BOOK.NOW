@@ -59,7 +59,7 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    #bn-tutorial-help{position:fixed;right:16px;bottom:18px;z-index:998;border:0;border-radius:999px;background:#0f172a;color:#fff;padding:12px 16px;font:700 12px/1.2 inherit;box-shadow:0 8px 25px #0f172a35;cursor:pointer}
+    #bn-tutorial-help{position:fixed;right:16px;bottom:18px;z-index:998;border:0;border-radius:999px;background:#0f172a;color:#fff;padding:12px 16px;font-family:inherit;font-weight:700;font-size:12px;line-height:1.2;box-shadow:0 8px 25px #0f172a35;cursor:pointer}
     #bn-tutorial-overlay{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.58);display:none;align-items:center;justify-content:center;padding:18px}
     #bn-tutorial-card{width:min(100%,440px);max-height:min(82vh,650px);overflow:auto;background:#fff;color:#0f172a;border-radius:22px;padding:22px;box-shadow:0 25px 70px #0004;font-family:inherit}
     #bn-tutorial-card .bn-kicker{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2563eb;margin-bottom:8px}
