@@ -95,6 +95,18 @@ BEGIN
 END;
 $function$;
 
+
+-- Preserve the legacy RPC for unpaid cancellations while preventing it from
+-- bypassing the required customer choice for paid bookings.
+CREATE OR REPLACE FUNCTION public.cancel_my_booking(p_ref text, p_phone text)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = 'public', 'pg_temp'
+AS $function$
+  SELECT public.cancel_my_booking_with_resolution(p_ref, p_phone, NULL);
+$function$;
+
 CREATE OR REPLACE FUNCTION public.get_my_cancellation_request(p_ref text, p_phone text)
 RETURNS TABLE(requested_option text, amount numeric, status text, requested_at timestamptz, processed_at timestamptz, processed_note text)
 LANGUAGE plpgsql
@@ -103,21 +115,27 @@ SET search_path = 'public', 'pg_temp'
 AS $function$
 BEGIN
   PERFORM private.booking_reference_throttle(p_ref);
+  IF length(coalesce(btrim(p_ref), '')) < 4
+     OR length(public.phone_digits(p_phone)) < 9
+     OR NOT EXISTS (
+       SELECT 1 FROM public.bookings b
+       WHERE upper(btrim(b.payment_ref)) = upper(btrim(p_ref))
+         AND public.phone_matches(b.customer_phone, p_phone)
+     ) THEN
+    PERFORM private.booking_reference_record_failure(p_ref);
+    PERFORM pg_sleep(0.4);
+    RETURN;
+  END IF;
+  PERFORM private.booking_reference_clear(p_ref);
+
   RETURN QUERY
   SELECT r.requested_option, r.amount, r.status, r.requested_at, r.processed_at, r.processed_note
   FROM public.booking_cancellation_requests r
   JOIN public.bookings b ON b.id = r.booking_id
   WHERE upper(btrim(b.payment_ref)) = upper(btrim(p_ref))
     AND public.phone_matches(b.customer_phone, p_phone)
-    AND length(public.phone_digits(p_phone)) >= 9
   ORDER BY r.requested_at DESC
   LIMIT 1;
-  IF NOT FOUND THEN
-    PERFORM private.booking_reference_record_failure(p_ref);
-    PERFORM pg_sleep(0.4);
-  ELSE
-    PERFORM private.booking_reference_clear(p_ref);
-  END IF;
 END;
 $function$;
 
