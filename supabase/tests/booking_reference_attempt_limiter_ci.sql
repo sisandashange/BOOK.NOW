@@ -265,7 +265,7 @@ BEGIN
   IF v_count <> 1000 THEN RAISE EXCEPTION 'Failure counter exceeded its maximum: %', v_count; END IF;
   SELECT count(*) INTO v_found FROM public.find_my_booking('BN-CITEST1', '0821234567');
   IF v_found <> 1 THEN RAISE EXCEPTION 'Correct customer was blocked after repeated failures'; END IF;
-  SELECT count(*) INTO v_count FROM private.booking_reference_attempts
+  SELECT failures INTO v_count FROM private.booking_reference_attempts
   WHERE ref_fingerprint = private.booking_reference_fingerprint('BN-CITEST1:829999999');
   IF v_count <> 1000 THEN RAISE EXCEPTION 'Successful lookup changed another phone identity counter'; END IF;
 
