@@ -1396,7 +1396,7 @@
           : [];
         const attemptSignature = [selectedService.storeId, selectedService.serviceId, name.trim().toLowerCase(),
           phone.replace(/\D/g, ""), date, time, guests, payMethod, isTakeaway ? "takeaway" : "visit",
-          JSON.stringify(submittedShisaItems)].join("|");
+          $("booking-staff")?.value || "ANY", JSON.stringify(submittedShisaItems)].join("|");
         const pendingReference = await getPendingBookingReference(attemptSignature);
         const paymentRef = pendingReference.ref;
         let alreadyCreatedReceipt = null;
@@ -1600,7 +1600,7 @@
         console.error("Booking error:", err);
         errorBox.textContent = err && err.code === "23505"
           ? "Please try again — the time slot or payment reference just changed."
-          : (err && err.code === "P0001" && err.message ? err.message : "We couldn't save your booking. Check your connection and try again.");
+          : (err && err.code === "P0001" && err.message ? err.message : "We couldn't confirm the result. Check your connection and press Confirm again; BOOK.NOW will reuse this attempt's reference to avoid creating a duplicate booking.");
         refreshSlots();
         button.disabled = false;
         button.textContent = "Confirm Appointment";
