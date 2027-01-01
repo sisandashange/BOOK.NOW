@@ -419,6 +419,21 @@
       return "BN-" + Array.from(bytes, b => chars[b % chars.length]).join("");
     }
 
+    async function getPendingBookingReference(signature) {
+      const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(signature)));
+      const fingerprint = Array.from(bytes.slice(0, 12), b => b.toString(16).padStart(2, "0")).join("");
+      const storageKey = "booknow_pending_booking_v1_" + fingerprint;
+      try {
+        const saved = sessionStorage.getItem(storageKey);
+        if (saved && /^BN-[A-Z2-9]{6}$/.test(saved)) return { ref: saved, storageKey };
+        const ref = generatePaymentRef();
+        sessionStorage.setItem(storageKey, ref);
+        return { ref, storageKey };
+      } catch (_) {
+        return { ref: generatePaymentRef(), storageKey: null };
+      }
+    }
+
     // South African numbers: 0821234567 -> 27821234567. Returns "" if it doesn't look valid.
     function waNumber(raw) {
       let d = String(raw || "").replace(/\D/g, "");
@@ -1376,11 +1391,18 @@
           return;
         }
 
-        let paymentRef = generatePaymentRef();
-        let submittedShisaItems = [];
+        const submittedShisaItems = selectedService.isShisanyamaOrder
+          ? Array.from(shisaCart.values()).map(item => ({ service_item_id: item.id, quantity: item.quantity }))
+          : [];
+        const attemptSignature = [selectedService.storeId, selectedService.serviceId, name.trim().toLowerCase(),
+          phone.replace(/\D/g, ""), date, time, guests, payMethod, isTakeaway ? "takeaway" : "visit",
+          JSON.stringify(submittedShisaItems)].join("|");
+        const pendingReference = await getPendingBookingReference(attemptSignature);
+        const paymentRef = pendingReference.ref;
+        let alreadyCreatedReceipt = null;
         if (selectedService.isShisanyamaOrder) {
           if (!shisaCart.size) throw new Error("Your food order is empty. Add menu items and try again.");
-          submittedShisaItems = Array.from(shisaCart.values()).map(item => ({ service_item_id: item.id, quantity: item.quantity }));
+          if (!shisaCart.size) throw new Error("Your food order is empty. Add menu items and try again.");
           const { data: created, error: createError } = await db.rpc("create_shisanyama_booking_with_items", {
             p_store_id: selectedService.storeId,
             p_customer_name: name,
@@ -1395,43 +1417,52 @@
             p_staff_id: !isTakeaway && bookableStaff.length && $("booking-staff").value !== "ANY" ? $("booking-staff").value : null,
             p_is_takeaway: isTakeaway
           });
-          if (createError) throw createError;
-          if (!created || !(Array.isArray(created) ? created.length : created.id)) throw new Error("The shop did not return a booking confirmation. Please check Manage my booking before trying again.");
-        } else {
-          let insertError = null;
-          for (let attempt = 0; attempt < 2; attempt++) {
-            const result = await db.from("bookings").insert([{
-              store_id: selectedService.storeId,
-              service_id: selectedService.serviceId,
-              customer_name: name,
-              customer_phone: phone,
-              booking_date: date,
-              booking_time: time,
-              party_size: guests,
-              payment_method: payMethod,
-              payment_ref: paymentRef,
-              staff_assignment_mode: (!isTakeaway && bookableStaff.length) ? ($("booking-staff").value === "ANY" ? "ANY" : "SPECIFIC") : "NONE",
-              staff_id: !isTakeaway && bookableStaff.length && $("booking-staff").value !== "ANY" ? $("booking-staff").value : null
-            }]);
-            insertError = result.error;
-            if (!insertError) break;
-            if (insertError.code === "23505" && attempt === 0) {
-              paymentRef = generatePaymentRef();
-              continue;
-            }
-            throw insertError;
+          if (createError) {
+            if (createError.code !== "23505") throw createError;
+            const { data: existing, error: lookupError } = await db.rpc("get_booking_receipt_v2", { p_ref: paymentRef, p_phone: phone });
+            if (lookupError) throw createError;
+            alreadyCreatedReceipt = Array.isArray(existing) ? existing[0] : existing;
+            if (!alreadyCreatedReceipt?.id) throw createError;
+          } else if (!created || !(Array.isArray(created) ? created.length : created.id)) {
+            throw new Error("The shop did not return a booking confirmation. Check Manage my booking before trying again.");
           }
-          if (insertError) throw insertError;
+        } else {
+          const { error: insertError } = await db.from("bookings").insert([{
+            store_id: selectedService.storeId,
+            service_id: selectedService.serviceId,
+            customer_name: name,
+            customer_phone: phone,
+            booking_date: date,
+            booking_time: time,
+            party_size: guests,
+            payment_method: payMethod,
+            payment_ref: paymentRef,
+            staff_assignment_mode: (!isTakeaway && bookableStaff.length) ? ($("booking-staff").value === "ANY" ? "ANY" : "SPECIFIC") : "NONE",
+            staff_id: !isTakeaway && bookableStaff.length && $("booking-staff").value !== "ANY" ? $("booking-staff").value : null
+          }]);
+          if (insertError) {
+            if (insertError.code !== "23505") throw insertError;
+            const { data: existing, error: lookupError } = await db.rpc("get_booking_receipt_v2", { p_ref: paymentRef, p_phone: phone });
+            if (lookupError) throw insertError;
+            alreadyCreatedReceipt = Array.isArray(existing) ? existing[0] : existing;
+            if (!alreadyCreatedReceipt?.id) throw insertError;
+          }
         }
 
         // Read back the database-generated booking ID and receipt details.
-        // This RPC verifies both the payment reference and customer's phone.
-        let receipt = null;
-        try {
-          const { data, error: receiptError } = await db.rpc("get_booking_receipt_v2", { p_ref: paymentRef, p_phone: phone });
-          if (receiptError) throw receiptError;
-          receipt = Array.isArray(data) ? data[0] : data;
-        } catch (e) { console.warn("Receipt lookup unavailable:", e); }
+        // Reuse the same reference after a dropped connection so a committed
+        // booking is recovered instead of creating a second booking.
+        let receipt = alreadyCreatedReceipt;
+        if (!receipt) {
+          try {
+            const { data, error: receiptError } = await db.rpc("get_booking_receipt_v2", { p_ref: paymentRef, p_phone: phone });
+            if (receiptError) throw receiptError;
+            receipt = Array.isArray(data) ? data[0] : data;
+          } catch (e) { console.warn("Receipt lookup unavailable:", e); }
+        }
+        if (receipt?.id && pendingReference.storageKey) {
+          try { sessionStorage.removeItem(pendingReference.storageKey); } catch (_) {}
+        }
 
         const bookingId = receipt && receipt.id ? receipt.id : null;
         const queueNumber = receipt && receipt.queue_number ? receipt.queue_number : null;
