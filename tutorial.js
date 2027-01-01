@@ -1,151 +1,84 @@
 (function () {
-  "use strict";
-  if (window.__BOOKNOW_TUTORIAL_LOADED__) return;
-  window.__BOOKNOW_TUTORIAL_LOADED__ = true;
-
-  const page = /vendor\.html$/i.test(location.pathname) ? "partner"
-    : /manage\.html$/i.test(location.pathname) ? "manage" : "customer";
-  const guides = {
-    partner: {
-      title: "Welcome to the Partner Portal",
-      intro: "Take a quick tour of the tools that help you run your shop and manage bookings.",
-      steps: [
-        ["Sign in securely", "Use the account created for your business. Keep your login details private. If you manage more than one shop, check that the correct shop is selected."],
-        ["Your shop profile", "Add a clear shop name, category, description, contact details, address and photos. Accurate details help customers recognise your business and find the right location."],
-        ["Opening hours", "Set the days and hours you trade, including closing times and days off. Keep these updated so customers do not request times when you are closed."],
-        ["Services and prices", "Add each service or menu item with a clear name, price and duration where applicable. Update prices when they change so customers know what to expect."],
-        ["Capacity and time slots", "Set how many bookings you can accept in a time slot. For Shisanyama, manage seat/guest capacity and food orders so a slot closes when its capacity is reached."],
-        ["Bookings", "Open the Bookings tab to review customer details, appointment times, payment status and references. Confirm, complete or manage bookings using the available actions."],
-        ["Calendar and staff", "Use Calendar to see appointments by date. If staff management is enabled for your shop, assign staff and keep their availability accurate."],
-        ["Shisanyama orders and takeaway", "Review the food order lines and guest count on each reservation. Check whether an order is takeaway before preparing it."],
-        ["QR receipts and arrival", "Customers keep their booking receipt and QR code. Use the scanner in the Partner Portal to find and verify a booking when the customer arrives."],
-        ["Payments, revenue and cancellations", "Check payment details and your revenue records. Customers pay your shop directly. For paid cancellations, review the customer's refund or store-credit request and only mark it completed after you have actually refunded or issued the credit."],
-        ["Subscription and support", "Keep your subscription current. Renewal proof is reviewed by the BOOK.NOW team; an active shop remains visible until its current expiry date. Contact support from the portal if you need help."]
-      ]
-    },
-    customer: {
-      title: "Welcome to BOOK.NOW",
-      intro: "Here is how to find a business and make a booking.",
-      steps: [
-        ["Find a shop", "Browse the available salons, barbershops and Shisanyama spots on the home page. Open a shop card to see its details."],
-        ["Search and filter", "Use search, category filters and location options to narrow down the businesses. Check the address and contact details before booking."],
-        ["Check services and prices", "Review the services, menu items, prices, opening hours and shop information. Availability depends on the times and capacity set by the shop."],
-        ["Choose your booking", "Select the service or Shisanyama items, choose a date and available time, and enter the requested customer details. For Shisanyama, enter the number of guests and choose takeaway if offered."],
-        ["Payment", "Follow the payment instructions shown for that shop. BOOK.NOW does not hold your payment; pay the business directly using its accepted method and use your booking reference where requested."],
-        ["Your receipt and QR code", "Keep your booking reference and receipt. The QR code is shown on your receipt for the shop to scan when you arrive."],
-        ["Manage your booking", "Use Manage booking with your payment reference and the phone number used when booking. You can view details, get alerts, or change/cancel when the booking's rules allow it."],
-        ["Cancellations and paid bookings", "You can change or cancel up to the cut-off shown on your booking. If a paid booking offers a refund or store credit choice, select the option you want. The shop handles the refund or credit directly; refunds are expected within 3–5 working days."],
-        ["Reviews and alerts", "Where available, turn on booking alerts and leave a review after your visit. Keep your phone number correct so the shop can contact you about your booking."]
-      ]
-    },
-    manage: {
-      title: "Managing your booking",
-      intro: "This page lets you look up and manage an existing BOOK.NOW booking.",
-      steps: [
-        ["Find your booking", "Enter the booking/payment reference exactly as shown on your receipt and the phone number used when making the booking."],
-        ["Check the details", "After the booking is found, check the shop, service or food order, appointment date and time, guest count, price and payment status."],
-        ["Keep your receipt", "The receipt contains your booking reference and QR code. Show the QR code to the shop when you arrive."],
-        ["Payment and alerts", "If payment is still due, use the shop's displayed payment instructions and include the correct reference. You can enable alerts when that option is available."],
-        ["Change or cancel", "Use the available change or cancel controls before the stated cut-off, normally two hours before the appointment. Follow the confirmation prompts carefully."],
-        ["Refund or store credit", "For a paid booking, choose the resolution offered when cancelling. The shop processes refunds directly within 3–5 working days or issues store credit. BOOK.NOW does not transfer or hold the payment."],
-        ["Reviews", "After a completed visit, you may be able to rate the shop and leave a review. Keep comments respectful and relevant."]
-      ]
-    }
-  };
-  const guide = guides[page];
-  const key = "booknow_tutorial_v1_" + page;
-  let index = 0;
-  let overlay, card, helpButton;
-
-  const style = document.createElement("style");
-  style.textContent = `
-    #bn-tutorial-help{position:fixed;right:16px;bottom:18px;z-index:998;border:0;border-radius:999px;background:#0f172a;color:#fff;padding:12px 16px;font-family:inherit;font-weight:700;font-size:12px;line-height:1.2;box-shadow:0 8px 25px #0f172a35;cursor:pointer}
-    #bn-tutorial-overlay{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.58);display:none;align-items:center;justify-content:center;padding:18px}
-    #bn-tutorial-card{width:min(100%,440px);max-height:min(82vh,650px);overflow:auto;background:#fff;color:#0f172a;border-radius:22px;padding:22px;box-shadow:0 25px 70px #0004;font-family:inherit}
-    #bn-tutorial-card .bn-kicker{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2563eb;margin-bottom:8px}
-    #bn-tutorial-card h2{font-size:21px;line-height:1.25;margin:0 0 9px}
-    #bn-tutorial-card p{font-size:13px;line-height:1.65;color:#475569;margin:0 0 16px}
-    #bn-tutorial-card .bn-progress{height:5px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin:0 0 17px}
-    #bn-tutorial-card .bn-progress span{display:block;height:100%;background:#2563eb;transition:width .2s}
-    #bn-tutorial-card .bn-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-    #bn-tutorial-card button{border:0;border-radius:10px;padding:11px 14px;font-size:12px;font-weight:800;cursor:pointer}
-    #bn-tutorial-card .bn-secondary{background:#f1f5f9;color:#0f172a}
-    #bn-tutorial-card .bn-primary{background:#2563eb;color:#fff;margin-left:auto}
-    #bn-tutorial-card .bn-skip{background:transparent;color:#64748b;padding-left:0}
-    #bn-tutorial-card button:focus-visible,#bn-tutorial-help:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
-    @media(prefers-reduced-motion:no-preference){#bn-tutorial-card{animation:bnTutorialIn .18s ease-out}@keyframes bnTutorialIn{from{opacity:.7;transform:translateY(8px)}to{opacity:1;transform:none}}}
-  `;
-  document.head.appendChild(style);
-
-  function build() {
-    helpButton = document.createElement("button");
-    helpButton.id = "bn-tutorial-help";
-    helpButton.type = "button";
-    helpButton.textContent = page === "partner" ? "Help & tutorial" : "How BOOK.NOW works";
-    helpButton.addEventListener("click", start);
-    document.body.appendChild(helpButton);
-
-    overlay = document.createElement("div");
-    overlay.id = "bn-tutorial-overlay";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-labelledby", "bn-tutorial-heading");
-    overlay.innerHTML = `
-      <section id="bn-tutorial-card">
-        <div class="bn-kicker" id="bn-tutorial-kicker"></div>
-        <div class="bn-progress"><span id="bn-tutorial-progress"></span></div>
-        <h2 id="bn-tutorial-heading"></h2>
-        <p id="bn-tutorial-copy"></p>
-        <div class="bn-actions">
-          <button type="button" class="bn-skip" id="bn-tutorial-skip">Skip tutorial</button>
-          <button type="button" class="bn-secondary" id="bn-tutorial-back">Back</button>
-          <button type="button" class="bn-primary" id="bn-tutorial-next">Next</button>
-        </div>
-      </section>`;
-    document.body.appendChild(overlay);
-    card = overlay.querySelector("#bn-tutorial-card");
-    overlay.addEventListener("click", e => { if (e.target === overlay) close(true); });
-    overlay.querySelector("#bn-tutorial-skip").addEventListener("click", () => close(true));
-    overlay.querySelector("#bn-tutorial-back").addEventListener("click", () => { if (index > 0) { index--; render(); } });
-    overlay.querySelector("#bn-tutorial-next").addEventListener("click", () => {
-      if (index < guide.steps.length - 1) { index++; render(); }
-      else close(true);
-    });
-    document.addEventListener("keydown", e => {
-      if (overlay.style.display !== "flex") return;
-      if (e.key === "Escape") close(true);
-      if (e.key === "ArrowRight" && index < guide.steps.length - 1) { index++; render(); }
-      if (e.key === "ArrowLeft" && index > 0) { index--; render(); }
-    });
-  }
-  function render() {
-    const [heading, copy] = guide.steps[index];
-    overlay.querySelector("#bn-tutorial-kicker").textContent = guide.title + " · Step " + (index + 1) + " of " + guide.steps.length;
-    overlay.querySelector("#bn-tutorial-heading").textContent = heading;
-    overlay.querySelector("#bn-tutorial-copy").textContent = copy;
-    overlay.querySelector("#bn-tutorial-progress").style.width = ((index + 1) / guide.steps.length * 100) + "%";
-    overlay.querySelector("#bn-tutorial-back").style.visibility = index === 0 ? "hidden" : "visible";
-    overlay.querySelector("#bn-tutorial-next").textContent = index === guide.steps.length - 1 ? "Finish" : "Next";
-  }
-  function start() {
-    index = 0;
-    render();
-    overlay.style.display = "flex";
-    overlay.querySelector("#bn-tutorial-next").focus();
-  }
-  function close(markComplete) {
-    overlay.style.display = "none";
-    if (markComplete) {
-      try { localStorage.setItem(key, "done"); } catch (_) {}
-    }
-    helpButton.focus();
-  }
-  function init() {
-    build();
-    let seen = false;
-    try { seen = localStorage.getItem(key) === "done"; } catch (_) {}
-    if (!seen) window.setTimeout(start, 900);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
-  else init();
+"use strict";
+if(window.__BOOKNOW_TUTORIAL_LOADED__)return;window.__BOOKNOW_TUTORIAL_LOADED__=true;
+const page=/vendor\.html$/i.test(location.pathname)?"partner":/manage\.html$/i.test(location.pathname)?"manage":/store\.html$/i.test(location.pathname)?"booking":"customer";
+const steps={
+customer:[
+["Search for a business","#search-input","Search by shop name, service or category. Matching businesses appear below."],
+["Category filters",".filter-bar","Choose all spots, barbershops, salons or Shisanyama."],
+["Area filter","#area-select","Narrow the marketplace to a town or suburb when area options are available."],
+["Sort and open now",".filter-row","Sort loaded shops or show businesses marked as open."],
+["Saved shops",".saved-shops-shortcut","Open the businesses you have saved. Use a shop card's heart to save or remove a favourite."],
+["Shop cards","#store-grid","Open a business to see its details, services, prices and available booking times."],
+["Customer menu","#customer-drawer","The drawer contains your account, discovery links, booking history, guest booking management, policies and app download."],
+["Home","#customer-drawer a[href='index.html']","Return to the marketplace homepage."],
+["Find a shop","#customer-drawer a[href='index.html#store-grid']","Jump to the available business list."],
+["Saved shops","#customer-drawer a[href='index.html#saved-shops']","Open the shops you have saved."],
+["My bookings and history","#customer-drawer a[href='account.html#bookings']","View bookings linked to your signed-in customer account."],
+["My profile","#customer-drawer a[href='account.html#profile']","View or update your customer account profile."],
+["Manage a guest booking","#customer-drawer a[href='manage.html']","Find a booking made without signing in using its reference and phone number."],
+["Privacy policy","#customer-drawer a[href='privacy.html']","Read how BOOK.NOW handles personal information."],
+["Terms of use","#customer-drawer a[href='terms.html']","Read the rules for using BOOK.NOW."],
+["Partner portal","#customer-drawer a[href='vendor.html']","Open the separate business-owner portal."],
+["Get the app","#customer-drawer a[href='apps.html']","See the Android apps and installation instructions."],
+["Desktop view","#booknow-view-mode-toggle","Switch the customer website between mobile and desktop layouts."]
+],
+manage:[
+["Booking reference","#ref","Enter the reference exactly as it appears on your booking receipt."],
+["Phone number","#phone","Enter the same phone number used when you made the booking."],
+["Find my booking","#find-btn","This button looks up the booking using the reference and phone number. The tutorial will not submit it."],
+["Booking details","#result","After lookup, review the shop, service or order, date, time, price and payment status."],
+["Receipt and QR code","#customer-receipt-card","Keep the receipt. The shop can scan its QR code to find your booking."],
+["Booking alerts","#alerts-box","Where available, enable messages for booking updates and reminders."],
+["Payment details","#pay-box","If payment is due, use the shop's instructions and booking reference. Pay the business directly."],
+["Change or cancel","#actions","These controls appear when booking rules allow. The normal cut-off is two hours before the appointment. Only cancel if you intend to."],
+["Refund or store credit","#paid-cancel-options","For eligible paid bookings, choose the offered resolution. The shop handles refunds directly; allow 3–5 working days."],
+["Contact the shop","#wa-shop","Where shown, this opens WhatsApp to contact the business."]
+],
+booking:[
+["Shop information",".store-header, .store-info, #store-name, h1","Check the business name, address and opening information."],
+["Services and menu","#services-list, .services-list, #service-list","Choose a service or menu item. Prices and durations are set by the business."],
+["Date and time","#booking-date, #booking-time, #date-select, #time-slots","Choose an available date and time. Full or closed slots cannot be selected."],
+["Booking details","#booking-form, #booking-modal, .booking-form","Enter the requested details. Shisanyama bookings may ask for guest count or takeaway."],
+["Confirm booking","#submit-booking, #book-now-btn, #confirm-booking","Review the details before submitting. This tutorial does not place a booking or make a payment."]
+],
+partner:[
+["Partner sign in","#auth-email","Enter the email address for your business account."],
+["Password","#auth-password","Enter your password. Keep it private."],
+["Register as a partner","#toggle-auth-btn","Switches the form to partner registration. No account is created until you complete registration."],
+["Your shop","#biz-display-name","The active business name and category appear here."],
+["Switch shop","#vendor-select","If your account manages more than one business, choose which shop to manage."],
+["Shop photo","#upload-store-photo-btn","Change the photo customers see on the marketplace."],
+["Share your shop","#share-shop-btn","Share your public shop link with customers, including through WhatsApp."],
+["Booking alerts","#alerts-toggle-btn","Turn booking notifications on or off for this device."],
+["Scan receipt","#open-scanner-btn","Open the QR scanner to look up a customer's booking. This tutorial will not start the camera."],
+["Add a shop","#open-add-biz-btn","Start adding another business. This tutorial will not open the form."],
+["Bookings","#tab-orders-btn","View today's and upcoming bookings, search older bookings and review details."],
+["Calendar","#tab-calendar-btn","See appointments by date and move between weeks."],
+["Services and menu","#tab-services-btn","Add and manage services or food items customers can book."],
+["Staff","#tab-staff-btn","Add workers, assign services and set weekly availability."],
+["Profile and hours","#tab-profile-btn","Update shop details, capacity, opening hours and temporary closure settings."],
+["Bank","#tab-bank-btn","Maintain the bank details customers use for direct EFT payment. BOOK.NOW does not hold payments."],
+["Settlement","#tab-settlement-btn","Review the settlement information available to your business."],
+["Money","#tab-moneystore-btn","Review eligible completed and paid booking revenue records."],
+["Share","#tab-share-btn","Find your shop sharing tools and promotional material."],
+["Stats","#tab-stats-btn","Review business performance statistics."],
+["Support","#tab-support-btn","Contact BOOK.NOW support and review support conversations."],
+["Subscription renewal","#subscription-renewal-banner","When the notice appears, submit renewal proof during the permitted window. A pending review does not hide an active shop before its current expiry."]
+]};
+const guide=steps[page],key="booknow_tutorial_v2_"+page;let i=0,overlay,panel,spot,target=null,focusBack=null;
+const css="#bn-tutorial-help{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:998;border:0;border-radius:999px;background:#0f172a;color:#fff;padding:12px 16px;font-weight:800;font-size:12px;box-shadow:0 8px 25px #0f172a35;cursor:pointer}#bn-tutorial-overlay{position:fixed;inset:0;z-index:9998;display:none;pointer-events:none}#bn-tutorial-shade{position:fixed;inset:0;background:rgba(15,23,42,.68)}#bn-tutorial-spot{position:fixed;z-index:9999;border:3px solid #60a5fa;border-radius:13px;box-shadow:0 0 0 5px #2563eb33,0 0 0 9999px rgba(15,23,42,.68);pointer-events:none;transition:all .18s}#bn-tutorial-panel{position:fixed;z-index:10000;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;max-width:460px;margin:auto;background:#fff;color:#0f172a;border:1px solid #dbeafe;border-radius:18px;padding:17px;box-shadow:0 18px 55px #0005;pointer-events:auto}#bn-tutorial-panel .k{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2563eb;margin-bottom:7px}#bn-tutorial-panel h2{font-size:18px;line-height:1.25;margin:0 0 7px}#bn-tutorial-panel p{font-size:12px;line-height:1.55;color:#475569;margin:0 0 12px}#bn-tutorial-panel .actions{display:flex;align-items:center;gap:7px}#bn-tutorial-panel button{border:0;border-radius:10px;padding:10px 12px;font-size:11px;font-weight:800;cursor:pointer}#bn-tutorial-panel .skip{background:transparent;color:#64748b;padding-left:0}#bn-tutorial-panel .back{background:#f1f5f9;color:#0f172a}#bn-tutorial-panel .next{background:#2563eb;color:#fff;margin-left:auto}#bn-tutorial-panel .progress{height:4px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin-bottom:12px}#bn-tutorial-panel .progress span{display:block;height:100%;background:#2563eb}";
+const st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
+function shown(el){if(!el||!el.isConnected)return false;const s=getComputedStyle(el),r=el.getBoundingClientRect();return s.display!=="none"&&s.visibility!=="hidden"&&r.width>0&&r.height>0}
+function drawerOpen(){const b=document.getElementById("customer-drawer-backdrop");if(b&&!b.classList.contains("open")){b.classList.add("open");b.setAttribute("aria-hidden","false");document.body.classList.add("customer-drawer-open")}}
+function drawerClose(){const b=document.getElementById("customer-drawer-backdrop");if(b){b.classList.remove("open");b.setAttribute("aria-hidden","true")}document.body.classList.remove("customer-drawer-open")}
+function find(sel){if(sel==="#customer-drawer"){drawerOpen();return document.querySelector(sel)}if(sel.startsWith("#customer-drawer "))drawerOpen();for(const q of sel.split(",")){const el=document.querySelector(q.trim());if(shown(el))return el}return null}
+function place(el){target=el;if(!el){spot.style.display="none";return}el.scrollIntoView({block:"center",inline:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});requestAnimationFrame(()=>{const r=el.getBoundingClientRect(),p=5;spot.style.display="block";spot.style.left=Math.max(3,r.left-p)+"px";spot.style.top=Math.max(3,r.top-p)+"px";spot.style.width=Math.min(innerWidth-6,r.width+p*2)+"px";spot.style.height=Math.min(innerHeight-6,r.height+p*2)+"px"})}
+function render(){const s=guide[i];panel.querySelector(".k").textContent=(page==="partner"?"Partner Portal":page==="manage"?"Booking management":"BOOK.NOW") +" · "+(i+1)+" of "+guide.length;panel.querySelector("h2").textContent=s[0];panel.querySelector("p").textContent=s[2];panel.querySelector(".progress span").style.width=((i+1)/guide.length*100)+"%";panel.querySelector(".back").style.visibility=i===0?"hidden":"visible";panel.querySelector(".next").textContent=i===guide.length-1?"Finish":"Next";place(find(s[1]))}
+function close(mark){overlay.style.display="none";drawerClose();if(mark)try{localStorage.setItem(key,"done")}catch(_){}if(focusBack&&focusBack.isConnected)focusBack.focus()}
+function advance(){if(i<guide.length-1){i++;render()}else close(true)}
+function start(){focusBack=document.activeElement;i=0;overlay.style.display="block";render();panel.querySelector(".next").focus()}
+function init(){const help=document.createElement("button");help.id="bn-tutorial-help";help.type="button";help.textContent=page==="partner"?"Help & tutorial":"How BOOK.NOW works";help.addEventListener("click",start);document.body.appendChild(help);overlay=document.createElement("div");overlay.id="bn-tutorial-overlay";overlay.innerHTML='<div id="bn-tutorial-shade"></div><div id="bn-tutorial-spot"></div><section id="bn-tutorial-panel" role="dialog" aria-live="polite"><div class="k"></div><div class="progress"><span></span></div><h2></h2><p></p><div class="actions"><button class="skip" type="button">Skip</button><button class="back" type="button">Back</button><button class="next" type="button">Next</button></div></section>';document.body.appendChild(overlay);panel=overlay.querySelector("#bn-tutorial-panel");spot=overlay.querySelector("#bn-tutorial-spot");panel.querySelector(".skip").onclick=()=>close(true);panel.querySelector(".back").onclick=()=>{if(i){i--;render()}};panel.querySelector(".next").onclick=advance;document.addEventListener("keydown",e=>{if(overlay.style.display!=="block")return;if(e.key==="Escape")close(true);if(e.key==="ArrowRight")advance();if(e.key==="ArrowLeft"&&i){i--;render()}});window.addEventListener("resize",()=>{if(overlay.style.display==="block")place(target)});window.addEventListener("scroll",()=>{if(overlay.style.display==="block"&&target)place(target)},true);let seen=false;try{seen=localStorage.getItem(key)==="done"}catch(_){}if(!seen)setTimeout(start,1100)}
+function boot(){if(!guide)return;if(page==="customer"&&!document.getElementById("customer-drawer-backdrop")){setTimeout(boot,250);return}init()}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
 })();
