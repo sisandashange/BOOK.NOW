@@ -36,23 +36,19 @@ BEGIN
   SET sent_at = now(), request_id = NULL
   FROM net._http_response h
   WHERE l.request_id = h.id
-    AND h.status_code BETWEEN 200 AND 299
-    AND (
+    AND CASE WHEN h.status_code BETWEEN 200 AND 299 THEN (
       COALESCE((h.content::jsonb ->> 'sent')::integer, 0) > 0
       OR lower(coalesce(h.content::jsonb ->> 'onesignal_sent', 'false')) = 'true'
-    );
+    ) ELSE false END;
 
   UPDATE private.subscription_expiry_reminder_log l
   SET request_id = NULL
   FROM net._http_response h
   WHERE l.request_id = h.id
-    AND NOT (
-      h.status_code BETWEEN 200 AND 299
-      AND (
-        COALESCE((h.content::jsonb ->> 'sent')::integer, 0) > 0
-        OR lower(coalesce(h.content::jsonb ->> 'onesignal_sent', 'false')) = 'true'
-      )
-    );
+    AND NOT CASE WHEN h.status_code BETWEEN 200 AND 299 THEN (
+      COALESCE((h.content::jsonb ->> 'sent')::integer, 0) > 0
+      OR lower(coalesce(h.content::jsonb ->> 'onesignal_sent', 'false')) = 'true'
+    ) ELSE false END;
 
   UPDATE private.subscription_expiry_reminder_log l
   SET request_id = NULL
