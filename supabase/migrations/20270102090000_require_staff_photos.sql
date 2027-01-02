@@ -55,6 +55,7 @@ as $$
     and upper(coalesce(s.manual_status,'OPEN')) <> 'CLOSED'
   order by sm.full_name;
 $;
+revoke all on function public.get_bookable_staff(uuid,uuid) from public;
 grant execute on function public.get_bookable_staff(uuid,uuid) to anon, authenticated;
 
 create or replace function public.enforce_staff_photo_for_booking()
@@ -72,6 +73,8 @@ begin
   return new;
 end;
 $$;
+
+revoke all on function public.enforce_staff_photo_for_booking() from public, anon, authenticated;
 
 drop trigger if exists bookings_require_staff_photo on public.bookings;
 create trigger bookings_require_staff_photo before insert or update of staff_id,store_id on public.bookings
