@@ -268,6 +268,7 @@
     let hasMoreStores = false;
     let lastRenderedSignature = "";
     const PAGE_SIZE = 100;
+    const CUSTOMER_LOCATION_STORAGE_KEY = "booknow_customer_location_v1";
     const REFRESH_INTERVAL_MS = 60000;
     const MIN_REFRESH_GAP_MS = 15000;
     let lastRefreshAttemptAt = 0;
@@ -785,10 +786,11 @@
       button.textContent = "Finding you…";
       navigator.geolocation.getCurrentPosition(position => {
         customerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        try { localStorage.setItem(CUSTOMER_LOCATION_STORAGE_KEY, JSON.stringify(customerLocation)); } catch (storageError) { console.warn("Could not save customer location on this device:", storageError); }
         applyCustomerDistances();
         sortBy = "distance";
         $("sort-select").value = "distance";
-        button.textContent = "Location enabled";
+        button.textContent = "Update my location";
         $("sort-select").querySelector('option[value="distance"]').disabled = false;
         $("sort-select").querySelector('option[value="distance"]').textContent = "Nearest first";
         button.disabled = false;
@@ -865,6 +867,20 @@
         console.error("Boot error:", e);
       }
       bindEvents();
+      // Reuse the customer's previously approved location on this device so they
+      // do not have to grant location access again after every refresh or app reopen.
+      try {
+        const savedLocation = JSON.parse(localStorage.getItem(CUSTOMER_LOCATION_STORAGE_KEY) || "null");
+        if (savedLocation && Number.isFinite(Number(savedLocation.latitude)) && Number.isFinite(Number(savedLocation.longitude))
+          && Math.abs(Number(savedLocation.latitude)) <= 90 && Math.abs(Number(savedLocation.longitude)) <= 180) {
+          customerLocation = { latitude: Number(savedLocation.latitude), longitude: Number(savedLocation.longitude) };
+          sortBy = "distance";
+          $("sort-select").value = "distance";
+          const distanceOption = $("sort-select").querySelector("option[value=distance]");
+          if (distanceOption) { distanceOption.disabled = false; distanceOption.textContent = "Nearest first"; }
+          $("use-location-chip").textContent = "Update my location";
+        }
+      } catch (storageError) { console.warn("Could not restore customer location:", storageError); }
       document.body.classList.toggle("saved-shops-view", savedOnly);
       loadMarketplace();
       db.auth.getSession().then(({ data }) => refreshFavoriteState(data && data.session ? data.session : null))
