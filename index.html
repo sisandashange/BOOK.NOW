@@ -635,7 +635,7 @@
           distance.style.cssText = "font-weight:700;color:var(--primary)";
           distance.textContent = s.distanceKm < 1 ? Math.max(50, Math.round(s.distanceKm * 1000)) + " m away" : s.distanceKm.toFixed(1) + " km away";
           const sepDistance = document.createElement("span");
-          sepDistance.textContent = "\\u2022";
+          sepDistance.textContent = "\u2022";
           meta.append(distance, sepDistance);
         }
         const count = s.service_items.length;
@@ -748,8 +748,9 @@
       renderStores(filtered, openCache);
       const locatedCount = filtered.filter(s => Number.isFinite(s.distanceKm)).length;
       if (customerLocation) {
+        const unlocatedCount = filtered.length - locatedCount;
         $("marketplace-status").textContent = locatedCount
-          ? locatedCount + (locatedCount === 1 ? " shop has a saved location" : " shops have saved locations") + " · nearest first";
+          ? locatedCount + (locatedCount === 1 ? " shop near you" : " shops near you") + " · nearest first" + (unlocatedCount ? " · " + unlocatedCount + " without a saved map location shown last" : "")
           : "No matching shops have added their map location yet.";
       } else {
         $("marketplace-status").textContent = filtered.length + (filtered.length === 1 ? " matching shop listed." : " matching shops listed.") + " · use your location to sort by distance.";
