@@ -1490,7 +1490,8 @@
 
         const bookingId = receipt && receipt.id ? receipt.id : null;
         const queueNumber = receipt && receipt.queue_number ? receipt.queue_number : null;
-        const paymentExpiresAt = receipt && receipt.payment_expires_at ? new Date(receipt.payment_expires_at) : (payMethod === "EFT" ? new Date(Date.now() + 30 * 60 * 1000) : null);
+        let paymentExpiresAt = payMethod === "EFT" ? new Date(Date.now() + 30 * 60 * 1000) : null;
+        if (payMethod === "EFT" && bookingId) { try { const { data: expiry, error: expiryError } = await db.rpc("get_booking_payment_expiry", { p_ref: paymentRef, p_phone: phone }); if (!expiryError && expiry) paymentExpiresAt = new Date(expiry); } catch (expiryLookupError) { console.warn("Payment expiry lookup unavailable:", expiryLookupError); } }
         const price = receipt && receipt.booked_price != null ? receipt.booked_price : (selectedService.isShisanyamaOrder ? shisaCartTotal() : selectedService.price);
         let savedFoodItems = [];
         if (selectedService.isShisanyamaOrder) {
