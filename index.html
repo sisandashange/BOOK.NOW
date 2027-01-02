@@ -197,11 +197,13 @@
     <div class="filter-row">
       <select id="area-select" class="filter-select" aria-label="Filter by area" style="display:none"><option value="">All areas</option></select>
       <select id="sort-select" class="filter-select" aria-label="Sort shops">
+        <option value="distance">Nearest first</option>
         <option value="new">Newest first</option>
         <option value="rating">Top rated (loaded shops)</option>
         <option value="name">Name A to Z (loaded shops)</option>
       </select>
       <button class="open-chip" id="open-now-chip" type="button" aria-pressed="false">Open now</button>
+      <button class="open-chip" id="use-location-chip" type="button">Use my location</button>
     </div>
 
     <a class="saved-shops-shortcut" href="#saved-shops"><i class="ph ph-heart" aria-hidden="true"></i> View your saved shops</a>
@@ -259,6 +261,8 @@
     let savedOnly = location.hash === "#saved-shops";
     let activeCat = "ALL";
     let activeArea = "", sortBy = "new", onlyOpen = false;
+    let customerLocation = null;
+    let locationRequestInProgress = false;
     let booted = false;
     let marketplaceBusy = false;
     let hasMoreStores = false;
@@ -502,7 +506,7 @@
         const requestedEnd = append ? offset + PAGE_SIZE : targetCount;
         const { data, error } = await db
           .from("stores")
-          .select("id, store_name, category, area, address, store_image_url, opening_time, closing_time, manual_status, holiday_start_date, holiday_end_date, service_items(id, title)")
+          .select("id, store_name, category, area, address, latitude, longitude, store_image_url, opening_time, closing_time, manual_status, holiday_start_date, holiday_end_date, service_items(id, title)")
           .eq("status", "active")
           .order("created_at", { ascending: false })
           .order("id", { ascending: true })
@@ -524,6 +528,8 @@
 
         const page = pageData.map(s => ({
           ...s,
+          distanceKm: customerLocation && Number.isFinite(Number(s.latitude)) && Number.isFinite(Number(s.longitude))
+            ? haversineKm(customerLocation.latitude, customerLocation.longitude, Number(s.latitude), Number(s.longitude)) : null,
           rating: ratings[s.id] || null,
           cat: normalizeCategory(s.category),
           service_items: s.service_items || []
@@ -561,7 +567,7 @@
       const container = $("store-grid");
       container.setAttribute("aria-busy", "false");
       const signature = JSON.stringify(stores.map(s => [
-        s.id, s.store_name, s.category, s.area, s.store_image_url,
+        s.id, s.store_name, s.category, s.area, s.latitude, s.longitude, s.distanceKm, s.store_image_url,
         s.opening_time, s.closing_time, s.manual_status,
         s.holiday_start_date, s.holiday_end_date, openCache.get(s.id),
         s.rating && s.rating.avg_rating, s.rating && s.rating.review_count,
@@ -623,6 +629,14 @@
           const sepA = document.createElement("span");
           sepA.textContent = "\u2022";
           meta.append(where, sepA);
+        }
+        if (Number.isFinite(s.distanceKm)) {
+          const distance = document.createElement("span");
+          distance.style.cssText = "font-weight:700;color:var(--primary)";
+          distance.textContent = s.distanceKm < 1 ? Math.max(50, Math.round(s.distanceKm * 1000)) + " m away" : s.distanceKm.toFixed(1) + " km away";
+          const sepDistance = document.createElement("span");
+          sepDistance.textContent = "\\u2022";
+          meta.append(distance, sepDistance);
         }
         const count = s.service_items.length;
         const services = document.createElement("span");
@@ -718,7 +732,13 @@
         return haystack.some(t => (t || "").toLowerCase().includes(term));
       });
 
-      if (sortBy === "rating") {
+      if (customerLocation && sortBy === "distance") {
+        filtered.sort((a, b) => {
+          const ad = Number.isFinite(a.distanceKm) ? a.distanceKm : Infinity;
+          const bd = Number.isFinite(b.distanceKm) ? b.distanceKm : Infinity;
+          return ad - bd || (a.store_name || "").localeCompare(b.store_name || "");
+        });
+      } else if (sortBy === "rating") {
         filtered.sort((a, b) => (Number(b.rating && b.rating.avg_rating) || 0) - (Number(a.rating && a.rating.avg_rating) || 0)
           || (Number(b.rating && b.rating.review_count) || 0) - (Number(a.rating && a.rating.review_count) || 0));
       } else if (sortBy === "name") {
@@ -726,6 +746,58 @@
       }
 
       renderStores(filtered, openCache);
+      const locatedCount = filtered.filter(s => Number.isFinite(s.distanceKm)).length;
+      if (customerLocation) {
+        $("marketplace-status").textContent = locatedCount
+          ? locatedCount + (locatedCount === 1 ? " shop has a saved location" : " shops have saved locations") + " · nearest first";
+          : "No matching shops have added their map location yet.";
+      } else {
+        $("marketplace-status").textContent = filtered.length + (filtered.length === 1 ? " matching shop listed." : " matching shops listed.") + " · use your location to sort by distance.";
+      }
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const rad = value => value * Math.PI / 180;
+      const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function applyCustomerDistances() {
+      allStores = allStores.map(store => ({
+        ...store,
+        distanceKm: customerLocation && Number.isFinite(Number(store.latitude)) && Number.isFinite(Number(store.longitude))
+          ? haversineKm(customerLocation.latitude, customerLocation.longitude, Number(store.latitude), Number(store.longitude))
+          : null
+      }));
+    }
+
+    function requestCustomerLocation() {
+      if (!navigator.geolocation) {
+        $("marketplace-status").textContent = "Location is not supported by this browser. You can still browse all shops.";
+        return;
+      }
+      if (locationRequestInProgress) return;
+      locationRequestInProgress = true;
+      const button = $("use-location-chip");
+      button.disabled = true;
+      button.textContent = "Finding you…";
+      navigator.geolocation.getCurrentPosition(position => {
+        customerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        applyCustomerDistances();
+        sortBy = "distance";
+        $("sort-select").value = "distance";
+        button.textContent = "Location enabled";
+        button.disabled = false;
+        locationRequestInProgress = false;
+        applyFilters();
+      }, error => {
+        const messages = {1:"Location permission was denied. Allow location access in your browser settings and try again.",2:"Your location is currently unavailable. Please try again.",3:"Location lookup timed out. Please try again."};
+        $("marketplace-status").textContent = messages[error.code] || "Couldn't get your location. Please try again.";
+        button.textContent = "Use my location";
+        button.disabled = false;
+        locationRequestInProgress = false;
+      }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
     }
 
     function bindEvents() {
@@ -743,6 +815,7 @@
 
       $("area-select").addEventListener("change", e => { activeArea = e.target.value; applyFilters(); });
       $("sort-select").addEventListener("change", e => { sortBy = e.target.value; applyFilters(); });
+      $("use-location-chip").addEventListener("click", requestCustomerLocation);
       $("open-now-chip").addEventListener("click", e => {
         onlyOpen = !onlyOpen;
         e.currentTarget.classList.toggle("active", onlyOpen);
