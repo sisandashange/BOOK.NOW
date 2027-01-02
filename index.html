@@ -197,7 +197,7 @@
     <div class="filter-row">
       <select id="area-select" class="filter-select" aria-label="Filter by area" style="display:none"><option value="">All areas</option></select>
       <select id="sort-select" class="filter-select" aria-label="Sort shops">
-        <option value="distance">Nearest first</option>
+        <option value="distance" disabled>Nearest first (enable location)</option>
         <option value="new">Newest first</option>
         <option value="rating">Top rated (loaded shops)</option>
         <option value="name">Name A to Z (loaded shops)</option>
@@ -528,7 +528,7 @@
 
         const page = pageData.map(s => ({
           ...s,
-          distanceKm: customerLocation && Number.isFinite(Number(s.latitude)) && Number.isFinite(Number(s.longitude))
+          distanceKm: customerLocation && s.latitude != null && s.longitude != null && Number.isFinite(Number(s.latitude)) && Number.isFinite(Number(s.longitude))
             ? haversineKm(customerLocation.latitude, customerLocation.longitude, Number(s.latitude), Number(s.longitude)) : null,
           rating: ratings[s.id] || null,
           cat: normalizeCategory(s.category),
@@ -766,7 +766,7 @@
     function applyCustomerDistances() {
       allStores = allStores.map(store => ({
         ...store,
-        distanceKm: customerLocation && Number.isFinite(Number(store.latitude)) && Number.isFinite(Number(store.longitude))
+        distanceKm: customerLocation && store.latitude != null && store.longitude != null && Number.isFinite(Number(store.latitude)) && Number.isFinite(Number(store.longitude))
           ? haversineKm(customerLocation.latitude, customerLocation.longitude, Number(store.latitude), Number(store.longitude))
           : null
       }));
@@ -788,6 +788,8 @@
         sortBy = "distance";
         $("sort-select").value = "distance";
         button.textContent = "Location enabled";
+        $("sort-select").querySelector('option[value="distance"]').disabled = false;
+        $("sort-select").querySelector('option[value="distance"]').textContent = "Nearest first";
         button.disabled = false;
         locationRequestInProgress = false;
         applyFilters();
@@ -814,7 +816,15 @@
       });
 
       $("area-select").addEventListener("change", e => { activeArea = e.target.value; applyFilters(); });
-      $("sort-select").addEventListener("change", e => { sortBy = e.target.value; applyFilters(); });
+      $("sort-select").addEventListener("change", e => {
+        sortBy = e.target.value;
+        if (sortBy === "distance" && !customerLocation) {
+          sortBy = "new";
+          e.target.value = "new";
+          $("marketplace-status").textContent = "Tap “Use my location” first to sort shops by distance.";
+        }
+        applyFilters();
+      });
       $("use-location-chip").addEventListener("click", requestCustomerLocation);
       $("open-now-chip").addEventListener("click", e => {
         onlyOpen = !onlyOpen;
