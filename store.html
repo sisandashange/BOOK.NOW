@@ -1490,6 +1490,8 @@
 
         const bookingId = receipt && receipt.id ? receipt.id : null;
         const queueNumber = receipt && receipt.queue_number ? receipt.queue_number : null;
+        let paymentExpiresAt = payMethod === "EFT" ? new Date(Date.now() + 30 * 60 * 1000) : null;
+        if (payMethod === "EFT" && bookingId) { try { const { data: expiry, error: expiryError } = await db.rpc("get_booking_payment_expiry", { p_ref: paymentRef, p_phone: phone }); if (!expiryError && expiry) paymentExpiresAt = new Date(expiry); } catch (expiryLookupError) { console.warn("Payment expiry lookup unavailable:", expiryLookupError); } }
         const price = receipt && receipt.booked_price != null ? receipt.booked_price : (selectedService.isShisanyamaOrder ? shisaCartTotal() : selectedService.price);
         let savedFoodItems = [];
         if (selectedService.isShisanyamaOrder) {
@@ -1561,8 +1563,8 @@
             ${payMethod === "EFT" ? `
             <div class="info-box" style="text-align:left;">
               <div style="font-weight:800;color:var(--primary);margin-bottom:8px;"><i class="ph ph-bank"></i> Pay by EFT</div>
-              <div style="margin-bottom:3px;"><strong>Bank:</strong> ${esc(bankName)}</div><div style="margin-bottom:3px;"><strong>Account name:</strong> ${esc(accHolder)}</div><div style="margin-bottom:3px;"><strong>Account number:</strong> ${esc(accNumber)}</div><div style="margin-bottom:10px;"><strong>Branch code:</strong> ${esc(branchCode)}</div>
-              <div style="background:#fff;padding:10px;border-radius:8px;border:1px solid #cbd5e1;text-align:center;"><span style="font-size:10px;color:var(--muted);display:block;text-transform:uppercase;font-weight:700;margin-bottom:2px;">Payment reference</span><span style="font-size:20px;font-weight:800;color:var(--accent);font-family:monospace;letter-spacing:0.5px;">${esc(paymentRef)}</span></div>
+              <div style="margin-bottom:3px;"><strong>Bank:</strong> ${esc(bankName)}</div><div style="margin-bottom:3px;"><strong>Account name:</strong> ${esc(accHolder)}</div><div style="margin-bottom:3px;display:flex;justify-content:space-between;gap:8px;align-items:center;"><span><strong>Account number:</strong> ${esc(accNumber)}</span><button type="button" class="btn-share" data-copy-value="${esc(accNumber)}" style="margin:0;padding:5px 9px;">Copy</button></div><div style="margin-bottom:10px;"><strong>Branch code:</strong> ${esc(branchCode)}</div>
+              <div style="background:#fff;padding:10px;border-radius:8px;border:1px solid #cbd5e1;text-align:center;"><span style="font-size:10px;color:var(--muted);display:block;text-transform:uppercase;font-weight:700;margin-bottom:2px;">Payment reference</span><span style="font-size:20px;font-weight:800;color:var(--accent);font-family:monospace;letter-spacing:0.5px;">${esc(paymentRef)}</span><button type="button" class="btn-share" data-copy-value="${esc(paymentRef)}" style="margin-top:7px;">Copy payment reference</button></div><div id="eft-payment-countdown" style="margin-top:10px;padding:10px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12px;font-weight:800;text-align:center;">Complete EFT within 30:00 to keep this reservation.</div>
             </div>` : `<div class="info-box"><p style="margin:0;">Pay cash at the shop. Show this screen and your reference <strong>${esc(paymentRef)}</strong>.</p></div>`}
             <div id="booking-receipt-qr" style="background:#fff;border:1px dashed var(--border);padding:12px;border-radius:14px;margin-bottom:14px;display:inline-block;">
               ${window.BNQR && bookingId ? `<div role="img" aria-label="Booking QR code" style="width:130px;height:130px;margin:0 auto;">${BNQR.svg(bookingId, { margin: 1 })}</div>` : `<div style="font-size:12px;color:var(--muted);padding:8px;">Show reference <strong>${esc(paymentRef)}</strong> at the shop.</div>`}
@@ -1581,6 +1583,8 @@
         $("booking-modal").querySelector(".modal-sheet").style.display = "none";
         confirmation.style.display = "block";
         $("done-btn").addEventListener("click", () => location.reload());
+        confirmation.querySelectorAll("[data-copy-value]").forEach(copyButton => copyButton.addEventListener("click", async () => { try { await navigator.clipboard.writeText(copyButton.dataset.copyValue || ""); copyButton.textContent = "Copied"; } catch (_) { copyButton.textContent = "Copy unavailable"; } }));
+        if (payMethod === "EFT" && paymentExpiresAt) { const timer = $("eft-payment-countdown"); const tick = () => { const left = Math.max(0, Math.floor((paymentExpiresAt.getTime() - Date.now()) / 1000)); if (!timer) return; if (!left) { timer.textContent = "PAYMENT WINDOW EXPIRED — contact the shop before paying."; timer.style.background = "#fef2f2"; timer.style.borderColor = "#fecaca"; timer.style.color = "#991b1b"; clearInterval(countdownId); return; } timer.textContent = "Complete EFT within " + String(Math.floor(left / 60)).padStart(2,"0") + ":" + String(left % 60).padStart(2,"0") + " to keep this reservation."; }; tick(); const countdownId = setInterval(tick, 1000); }
         if (bookingId) {
           let lastReceiptRefreshAt = 0;
           let receiptClosed = false;
