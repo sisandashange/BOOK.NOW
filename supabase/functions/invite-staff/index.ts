@@ -102,7 +102,17 @@ Deno.serve(async (req: Request) => {
       redirectTo,
     });
     if (inviteError || !invited.user) {
-      return json({ error: inviteError?.message || "Could not send the invitation." }, 400, origin);
+      const providerMessage = String(inviteError?.message || "Could not send the invitation.");
+      if (/rate limit|too many emails|email.*limit/i.test(providerMessage)) {
+        // Supabase Auth's built-in email provider has a strict sending cap.
+        // Return a structured response so the Partner UI can explain the real cause.
+        return json({
+          ok: false,
+          code: "EMAIL_RATE_LIMIT",
+          error: "Supabase has temporarily blocked invitation emails because its email sending limit was reached. No staff login was created. Configure custom SMTP for reliable invitations, or wait until the limit resets and try again."
+        }, 200, origin);
+      }
+      return json({ error: providerMessage }, 400, origin);
     }
 
     const { data: linkedStaff, error: linkError } = await admin.from("staff_members")
