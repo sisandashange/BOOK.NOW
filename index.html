@@ -774,6 +774,27 @@
       }));
     }
 
+    // Refresh GPS silently on app open/resume when permission was already granted.
+    async function refreshCustomerLocationIfGranted() {
+      if (!navigator.geolocation || !navigator.permissions || locationRequestInProgress) return;
+      try {
+        const permission = await navigator.permissions.query({ name: "geolocation" });
+        if (permission.state !== "granted" || locationRequestInProgress) return;
+        locationRequestInProgress = true;
+        navigator.geolocation.getCurrentPosition(position => {
+          customerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+          try { localStorage.setItem(CUSTOMER_LOCATION_STORAGE_KEY, JSON.stringify({ ...customerLocation, capturedAt: Date.now() })); } catch (storageError) { console.warn("Could not save refreshed customer location:", storageError); }
+          sortBy = "distance";
+          const sortSelect = $("sort-select");
+          if (sortSelect) { sortSelect.value = "distance"; const option = sortSelect.querySelector('option[value="distance"]'); if (option) { option.disabled = false; option.textContent = "Nearest first"; } }
+          const button = $("use-location-chip");
+          if (button) button.textContent = "Update my location";
+          locationRequestInProgress = false;
+          applyCustomerDistances();
+          applyFilters();
+        }, error => { console.warn("Automatic customer location refresh failed:", error.message); locationRequestInProgress = false; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+      } catch (error) { console.warn("Automatic customer location refresh unavailable:", error); }
+    }
     function requestCustomerLocation() {
       if (!navigator.geolocation) {
         $("marketplace-status").textContent = "Location is not supported by this browser. You can still browse all shops.";
@@ -786,7 +807,7 @@
       button.textContent = "Finding you…";
       navigator.geolocation.getCurrentPosition(position => {
         customerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-        try { localStorage.setItem(CUSTOMER_LOCATION_STORAGE_KEY, JSON.stringify(customerLocation)); } catch (storageError) { console.warn("Could not save customer location on this device:", storageError); }
+        try { localStorage.setItem(CUSTOMER_LOCATION_STORAGE_KEY, JSON.stringify({ ...customerLocation, capturedAt: Date.now() })); } catch (storageError) { console.warn("Could not save customer location on this device:", storageError); }
         applyCustomerDistances();
         sortBy = "distance";
         $("sort-select").value = "distance";
@@ -815,7 +836,7 @@
         button.textContent = "Use my location";
         button.disabled = false;
         locationRequestInProgress = false;
-      }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+      }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
     }
 
     function bindEvents() {
@@ -871,7 +892,8 @@
       // do not have to grant location access again after every refresh or app reopen.
       try {
         const savedLocation = JSON.parse(localStorage.getItem(CUSTOMER_LOCATION_STORAGE_KEY) || "null");
-        if (savedLocation && Number.isFinite(Number(savedLocation.latitude)) && Number.isFinite(Number(savedLocation.longitude))
+        if (savedLocation && savedLocation.capturedAt && Date.now() - Number(savedLocation.capturedAt) < 30 * 60 * 1000
+          && Number.isFinite(Number(savedLocation.latitude)) && Number.isFinite(Number(savedLocation.longitude))
           && Math.abs(Number(savedLocation.latitude)) <= 90 && Math.abs(Number(savedLocation.longitude)) <= 180) {
           customerLocation = { latitude: Number(savedLocation.latitude), longitude: Number(savedLocation.longitude) };
           sortBy = "distance";
@@ -883,6 +905,9 @@
       } catch (storageError) { console.warn("Could not restore customer location:", storageError); }
       document.body.classList.toggle("saved-shops-view", savedOnly);
       loadMarketplace();
+      refreshCustomerLocationIfGranted();
+      window.addEventListener("pageshow", refreshCustomerLocationIfGranted);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshCustomerLocationIfGranted(); });
       db.auth.getSession().then(({ data }) => refreshFavoriteState(data && data.session ? data.session : null))
         .catch(error => { console.warn("Could not initialize saved shops:", error); favoriteStoreIds = new Set(readGuestFavorites()); favoritesReady = true; applyFilters(); });
       window.addEventListener("booknow:customer-ready", event => {
