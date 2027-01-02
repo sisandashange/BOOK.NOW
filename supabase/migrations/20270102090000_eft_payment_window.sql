@@ -235,31 +235,31 @@ BEGIN
 END;
 $function$
 
-CREATE OR REPLACE FUNCTION public.get_booking_receipt_v2(p_ref text, p_phone text)
- RETURNS TABLE(id uuid, queue_number integer, booked_price numeric, created_at timestamp with time zone, payment_ref text, payment_expires_at timestamptz, booking_date date, booking_time text, party_size integer, appointment_at timestamp with time zone)
+CREATE OR REPLACE FUNCTION public.get_booking_payment_expiry(p_ref text, p_phone text)
+ RETURNS timestamptz
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+DECLARE
+  v_expiry timestamptz;
 BEGIN
   PERFORM private.booking_reference_throttle(p_ref || ':' || right(public.phone_digits(p_phone), 9));
-
-  RETURN QUERY
-  SELECT b.id, b.queue_number, b.booked_price, b.created_at, b.payment_ref, b.payment_expires_at,
-         b.booking_date, b.booking_time, b.party_size, b.appointment_at
+  SELECT b.payment_expires_at INTO v_expiry
   FROM public.bookings AS b
   WHERE length(btrim(coalesce(p_ref, ''))) >= 4
     AND public.phone_matches(b.customer_phone, p_phone)
     AND upper(btrim(b.payment_ref)) = upper(btrim(p_ref))
   LIMIT 1;
-
   IF NOT FOUND THEN
     PERFORM private.booking_reference_record_failure(p_ref || ':' || right(public.phone_digits(p_phone), 9));
     PERFORM pg_sleep(0.4);
-  ELSE
-    PERFORM private.booking_reference_clear(p_ref || ':' || right(public.phone_digits(p_phone), 9));
+    RETURN NULL;
   END IF;
+  PERFORM private.booking_reference_clear(p_ref || ':' || right(public.phone_digits(p_phone), 9));
+  RETURN v_expiry;
 END;
-$function$
+$function$;
+GRANT EXECUTE ON FUNCTION public.get_booking_payment_expiry(text,text) TO anon, authenticated;
 
 CREATE INDEX IF NOT EXISTS bookings_eft_expiry_capacity_idx ON public.bookings (store_id, booking_date, payment_expires_at) WHERE upper(coalesce(payment_method,''))='EFT' AND upper(coalesce(payment_status,''))='UNPAID' AND status <> 'cancelled';
