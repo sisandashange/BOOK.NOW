@@ -981,8 +981,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       const { data, error } = await db.functions.invoke("invite-staff", {
         body: { staff_id: staffId, store_id: activeVendor.id, email }
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      if (error) {
+        let message = error.message || "Invitation request failed.";
+        try {
+          const details = await error.context?.json?.();
+          if (details?.error) message = details.error;
+        } catch (_) {}
+        throw new Error(message);
+      }
+      if (data?.ok !== true) throw new Error(data?.error || "The invitation was not sent.");
       showToast("Invitation sent. The worker must open the email and create their own password.", "success", 3600);
       await loadStaff();
     } catch (err) {
