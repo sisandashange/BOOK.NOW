@@ -2878,8 +2878,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       const linkParams = new URLSearchParams(location.hash.replace(/^#/, ""));
       const queryParams = new URLSearchParams(location.search);
       const linkError = linkParams.get("error_description");
-      const emailLinkType = linkParams.get("type") || queryParams.get("type") || (queryParams.has("staff_invite") ? "invite" : null);
-      const cameFromEmail = linkParams.has("access_token") || emailLinkType === "signup" || queryParams.has("code") || queryParams.has("staff_invite");
+      // Supabase may return the invite type in the hash, query string, or only
+      // on the authenticated user record after a PKCE code exchange.
+      const hasStaffInviteMarker = queryParams.has("staff_invite") || linkParams.has("staff_invite");
+      const emailLinkType = linkParams.get("type") || queryParams.get("type") || (hasStaffInviteMarker ? "invite" : null);
+      const cameFromEmail = linkParams.has("access_token") || emailLinkType === "signup" || queryParams.has("code") || hasStaffInviteMarker;
 
       db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       bindButtons();
@@ -2907,7 +2910,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       if (error) throw error;
       if (linkError || cameFromEmail) history.replaceState(null, "", location.pathname);
       if (linkError) alert("That email link has expired or was already used. Please sign in, or register again to get a new link.");
-      if (session && (emailLinkType === "invite" || emailLinkType === "recovery")) {
+      const isPasswordSetupSession = Boolean(session && (
+        emailLinkType === "invite" ||
+        emailLinkType === "recovery" ||
+        session.user?.invited_at
+      ));
+      if (isPasswordSetupSession) {
         $("auth-screen").style.display = "flex";
         $("invite-password-box").style.display = "block";
         $("auth-heading").textContent = "Set your BOOK.NOW password";
