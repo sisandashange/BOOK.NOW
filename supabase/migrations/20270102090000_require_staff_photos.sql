@@ -54,7 +54,7 @@ as $$
     and s.subscription_expires_at>now()
     and upper(coalesce(s.manual_status,'OPEN')) <> 'CLOSED'
   order by sm.full_name;
-$;
+$$;
 revoke all on function public.get_bookable_staff(uuid,uuid) from public;
 grant execute on function public.get_bookable_staff(uuid,uuid) to anon, authenticated;
 
