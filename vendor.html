@@ -1733,6 +1733,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     $("store-phone-input").value = activeVendor.phone_number || "";
     $("store-address-input").value = activeVendor.address || "";
     $("store-area-input").value = activeVendor.area || "";
+    if ($("store-location-status")) {
+      $("store-location-status").textContent = activeVendor.latitude != null && activeVendor.longitude != null
+        ? "Map location saved. Customers can see the distance to your shop."
+        : "Save the shop's exact location while you are at the business.";
+    }
     const isShisanyama = /shisanyama|braai/i.test(String(activeVendor.category || ""));
     $("store-capacity-input").value = isShisanyama
       ? (activeVendor.table_count || Math.max(1, Math.ceil(Number(activeVendor.hourly_capacity || activeVendor.slot_capacity || 4) / 4)))
