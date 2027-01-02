@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.prepare_booking()
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$
+AS $function$;
 DECLARE
   svc record;
   v_category text;
@@ -35,14 +35,14 @@ BEGIN
   SELECT count(*)+1 INTO NEW.queue_number FROM bookings WHERE store_id=NEW.store_id AND booking_date=NEW.booking_date AND coalesce(status,'')<>'cancelled';
   RETURN NEW;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.validate_booking_slot(p_store_id uuid, p_date date, p_time text, p_party integer, p_exclude uuid, p_duration integer DEFAULT 30, p_is_takeaway boolean DEFAULT false)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$
+AS $function$;
 DECLARE
   st record;
   sa_today date := (now() AT TIME ZONE 'Africa/Johannesburg')::date;
@@ -176,14 +176,14 @@ BEGIN
 
   RETURN CASE WHEN is_shisa AND NOT p_is_takeaway THEN coalesce(p_party,1) ELSE need END;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.enforce_shisanyama_table_capacity()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$
+AS $function$;
 DECLARE
   v_store public.stores%ROWTYPE;
   v_local_start timestamp without time zone;
@@ -233,14 +233,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_booking_payment_expiry(p_ref text, p_phone text)
  RETURNS timestamptz
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 DECLARE
   v_expiry timestamptz;
 BEGIN
