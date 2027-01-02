@@ -386,9 +386,8 @@ end;
 $function$;
 
 create or replace function public.enforce_staff_photo_for_booking()
-returns trigger language plpgsql security definer
-set search_path to 'public','pg_temp'
-as $$
+returns trigger
+as $function$
 begin
   if new.staff_id is not null and not exists (
     select 1 from public.staff_members sm
@@ -399,7 +398,10 @@ begin
   end if;
   return new;
 end;
-$$;
+$function$
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp';
 
 revoke all on function public.enforce_staff_photo_for_booking() from public, anon, authenticated;
 
