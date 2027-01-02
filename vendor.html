@@ -1975,6 +1975,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         detail("Total", money(booking.booked_price)),
         detail("Payment method", String(booking.payment_method || "EFT")),
         detail("Payment reference", booking.payment_ref || "N/A"),
+        booking.payment_method === "EFT" && booking.payment_status !== "PAID" && booking.payment_expires_at ? detail("EFT window", new Date(booking.payment_expires_at) <= new Date() ? "EXPIRED — check with customer before accepting late payment" : "Expires " + new Date(booking.payment_expires_at).toLocaleString("en-ZA", { timeZone: "Africa/Johannesburg" })) : null,
         h("div", { style: "font-size:12px;font-weight:800;color:#92400e;margin-top:7px", text: "Booking: " + (bookingCompleted ? "COMPLETED" : String(booking.status || "PENDING").toUpperCase()) + " · Payment: " + (bookingPaid ? "PAID" : "UNPAID") }),
         actions));
     } catch (err) {
