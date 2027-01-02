@@ -2543,7 +2543,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
       const { data: cancellationRequests, error: cancellationError } = await db
         .from("booking_cancellation_requests")
-        .select("id,booking_id,requested_option,amount,status,requested_at")
+        .select("id,booking_id,payment_ref,requested_option,amount,payment_method,status,requested_at,processed_at,processed_note")
         .eq("store_id", requestStoreId)
         .order("requested_at", { ascending: false });
       if (cancellationError) throw cancellationError;
