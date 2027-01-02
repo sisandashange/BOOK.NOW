@@ -1035,13 +1035,21 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     }
     setBtn(button, true, "Saving schedule...");
     try {
-      const { error } = await db.from("staff_working_hours")
-        .upsert(schedule, { onConflict: "staff_id,day_of_week" });
+      const { data, error } = await db.functions.invoke("save-staff-working-hours", {
+        body: { store_id: activeVendor.id, staff_id: staffId, schedule: schedule.map(row => ({
+          day_of_week: row.day_of_week,
+          is_working: row.is_working,
+          start_time: row.start_time,
+          end_time: row.end_time
+        })) }
+      });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (!data?.success) throw new Error("The schedule was not confirmed as saved.");
       showToast("Weekly working hours saved.", "success");
       await loadStaff();
     } catch (err) {
-      showToast("Could not save weekly working hours: " + err.message, "error", 4000);
+      showToast("Could not save weekly working hours: " + (err.message || "Please try again."), "error", 4000);
     } finally {
       setBtn(button, false, "Save weekly hours");
     }
