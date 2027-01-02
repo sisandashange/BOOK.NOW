@@ -1568,6 +1568,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       $("auth-submit-btn").textContent = isSignUpMode ? "Register Account" : "Sign In";
       $("toggle-auth-btn").textContent = isSignUpMode ? "Already registered? Sign In" : "Need an account? Register as Partner";
       $("auth-password").autocomplete = isSignUpMode ? "new-password" : "current-password";
+      $("auth-forgot-btn").style.display = isSignUpMode ? "none" : "block";
+      $("auth-reset-message").style.display = "none";
     };
     $("toggle-auth-btn").addEventListener("click", toggleAuth);
     $("toggle-auth-btn").addEventListener("keydown", e => { if (e.key === "Enter") toggleAuth(); });
