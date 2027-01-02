@@ -287,8 +287,9 @@
 
       <div class="form-field" id="staff-choice-field" style="display:none;">
         <label for="booking-staff">Who would you like to book with?</label>
-        <select id="booking-staff"><option value="ANY">Any available worker</option></select>
-        <div style="font-size:11px;color:var(--muted);margin-top:5px;">Choose a specific worker or let the shop assign someone who is free.</div>
+        <select id="booking-staff" style="display:none"><option value="ANY">Any available worker</option></select>
+        <div id="staff-photo-choices" class="staff-photo-choices" aria-label="Choose a staff member"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:5px;">Choose by photo, or let the shop assign someone who is free.</div>
       </div>
       <div class="form-field">
         <label for="customer-name">Your Full Name</label>
@@ -354,6 +355,9 @@
     let bookingOpen = false;
     let payMethod = "EFT";
     let chosenTime = "";
+    const staffPhotoStyles = document.createElement("style");
+    staffPhotoStyles.textContent = ".staff-photo-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px;margin-top:8px}.staff-photo-choice{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#0f172a;font:inherit;font-size:12px;cursor:pointer}.staff-photo-choice[aria-pressed=true]{border:2px solid #2563eb;background:#eff6ff}.staff-photo-choice img{width:76px;height:76px;object-fit:cover;border-radius:10px}.staff-photo-choice small{color:#64748b}.staff-any-choice{justify-content:center;min-height:112px}";
+    document.head.appendChild(staffPhotoStyles);
     let bookableStaff = [];
     let staffLookupState = "idle"; // success includes a valid empty list; errors must never fall through to NONE.
     let staffLookupRequestId = 0;
@@ -488,6 +492,8 @@
       }
       field.style.display = "none";
       select.replaceChildren(new Option("Any available worker", "ANY"));
+      const choices=$("staff-photo-choices");
+      if(choices) choices.replaceChildren();
       try {
         const { data, error } = await db.rpc("get_bookable_staff", {
           p_store_id: requestedStoreId,
@@ -505,11 +511,29 @@
         // An empty array is a successful result and preserves the existing NONE workflow.
         bookableStaff = data;
         if (bookableStaff.length) {
-          bookableStaff.forEach(person => select.append(new Option(
-            (person.staff_name || "Staff member") + (person.job_title ? " · " + person.job_title : ""),
-            person.staff_id
-          )));
+          bookableStaff.forEach(person => {
+            select.append(new Option((person.staff_name || "Staff member") + (person.job_title ? " · " + person.job_title : ""), person.staff_id));
+            if (choices) {
+              const card=document.createElement("button");
+              card.type="button";
+              card.className="staff-photo-choice";
+              card.setAttribute("aria-pressed","false");
+              const img=document.createElement("img");
+              img.src=person.photo_url; img.alt="Photo of "+(person.staff_name||"staff member");
+              const name=document.createElement("strong"); name.textContent=person.staff_name||"Staff member";
+              const job=document.createElement("small"); job.textContent=person.job_title||"";
+              card.append(img,name,job);
+              card.addEventListener("click",()=>{select.value=person.staff_id;select.dispatchEvent(new Event("change",{bubbles:true}));choices.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===card)));});
+              choices.append(card);
+            }
+          });
           select.value = "ANY";
+          if(choices) {
+            const any=document.createElement("button"); any.type="button"; any.className="staff-photo-choice staff-any-choice"; any.textContent="Any available worker";
+            any.setAttribute("aria-pressed","true");
+            any.addEventListener("click",()=>{select.value="ANY";select.dispatchEvent(new Event("change",{bubbles:true}));choices.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===any)));});
+            choices.prepend(any);
+          }
           field.style.display = "block";
         }
         staffLookupState = "success";
