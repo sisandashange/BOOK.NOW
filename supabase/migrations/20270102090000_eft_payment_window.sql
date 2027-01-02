@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION public.prepare_booking()
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$;
+AS $function$
 DECLARE
   svc record;
   v_category text;
@@ -42,7 +42,7 @@ CREATE OR REPLACE FUNCTION public.validate_booking_slot(p_store_id uuid, p_date 
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$;
+AS $function$
 DECLARE
   st record;
   sa_today date := (now() AT TIME ZONE 'Africa/Johannesburg')::date;
@@ -183,7 +183,7 @@ CREATE OR REPLACE FUNCTION public.enforce_shisanyama_table_capacity()
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
-AS $function$;
+AS $function$
 DECLARE
   v_store public.stores%ROWTYPE;
   v_local_start timestamp without time zone;
@@ -240,7 +240,7 @@ CREATE OR REPLACE FUNCTION public.get_booking_payment_expiry(p_ref text, p_phone
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$;
+AS $function$
 DECLARE
   v_expiry timestamptz;
 BEGIN
