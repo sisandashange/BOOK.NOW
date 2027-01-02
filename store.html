@@ -1613,7 +1613,7 @@
             }});
             if (finishError || !finish?.success) throw new Error(finish?.error || finishError?.message || "Could not attach proof to booking.");
             status.textContent = "Proof received. The shop can now review it. Your booking is not marked paid until the shop confirms the payment.";
-            proofButton.textContent = "Proof uploaded";
+            proofButton.disabled = false; proofButton.textContent = "Upload replacement proof";
             input.value = "";
           } catch (error) {
             console.error("Booking proof upload failed:", error);
