@@ -505,7 +505,7 @@
             || selectedService.storeId !== requestedStoreId
             || selectedService.serviceId !== requestedServiceId) return false;
         if (error) throw error;
-        if (!Array.isArray(data) || data.some(person => !person || !person.staff_id)) {
+        if (!Array.isArray(data) || data.some(person => !person || !person.staff_id || typeof person.photo_url !== "string" || !person.photo_url.trim())) {
           throw new Error("Staff lookup returned an invalid response");
         }
         // An empty array is a successful result and preserves the existing NONE workflow.
