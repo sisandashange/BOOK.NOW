@@ -794,6 +794,19 @@
         button.disabled = false;
         locationRequestInProgress = false;
         applyFilters();
+        // Load every remaining marketplace page before presenting the final nearby order.
+        // This avoids sorting only the first 100 newest shops.
+        (async () => {
+          let safetyPages = 0;
+          while (hasMoreStores && safetyPages < 100) {
+            const before = allStores.length;
+            await loadMarketplace(false, true);
+            safetyPages += 1;
+            if (allStores.length <= before) break;
+          }
+          applyCustomerDistances();
+          applyFilters();
+        })();
       }, error => {
         const messages = {1:"Location permission was denied. Allow location access in your browser settings and try again.",2:"Your location is currently unavailable. Please try again.",3:"Location lookup timed out. Please try again."};
         $("marketplace-status").textContent = messages[error.code] || "Couldn't get your location. Please try again.";
