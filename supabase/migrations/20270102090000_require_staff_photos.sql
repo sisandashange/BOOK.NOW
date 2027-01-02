@@ -32,7 +32,8 @@ using (bucket_id='staff-photos' and exists (
   where s.id::text = (storage.foldername(name))[1] and s.profile_id = auth.uid()
 ));
 
-create or replace function public.get_bookable_staff(p_store_id uuid, p_service_id uuid)
+drop function if exists public.get_bookable_staff(uuid,uuid);
+create function public.get_bookable_staff(p_store_id uuid, p_service_id uuid)
 returns table(staff_id uuid, staff_name text, job_title text, photo_url text)
 language sql stable security definer
 set search_path to 'public','pg_temp'
@@ -53,7 +54,8 @@ as $$
     and s.subscription_expires_at>now()
     and upper(coalesce(s.manual_status,'OPEN')) <> 'CLOSED'
   order by sm.full_name;
-$$;
+$;
+grant execute on function public.get_bookable_staff(uuid,uuid) to anon, authenticated;
 
 create or replace function public.enforce_staff_photo_for_booking()
 returns trigger language plpgsql security definer
