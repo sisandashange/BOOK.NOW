@@ -1202,7 +1202,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
   let knownBookingIds = null, knownFor = null, audioCtx = null, newCount = 0, pollTimer = null;
   let knownBookingStates = new Map();    // id -> "status|date|time", to spot customer cancellations and changes
   const ownChanges = new Set();          // bookings this shop just changed itself, so it is not alerted about its own actions
-  const stateOf = b => [String(b.status || "pending").toLowerCase(), b.booking_date || "", b.booking_time || ""].join("|");
+  const stateOf = b => [String(b.status || "pending").toLowerCase(), b.booking_date || "", b.booking_time || "", String(b.payment_proof_status || "NONE").toUpperCase()].join("|");
 
   const alertChoice = () => { try { return localStorage.getItem("bn_alerts"); } catch (_) { return null; } };
   const alertsOn = () => alertChoice() !== "off";
@@ -2631,9 +2631,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         all.forEach(b => {
           const before = knownBookingStates.get(b.id);
           if (before === undefined || ownChanges.has(b.id) || before === stateOf(b)) return;
-          const [oldStatus, oldDate, oldTime] = before.split("|");
+          const [oldStatus, oldDate, oldTime, oldProofStatus] = before.split("|");
           const who = b.customer_name || "Customer";
-          if (String(b.status || "").toLowerCase() === "cancelled" && oldStatus !== "cancelled") {
+          const proofStatus = String(b.payment_proof_status || "NONE").toUpperCase();
+          if (proofStatus === "PENDING" && oldProofStatus !== "PENDING") {
+            changes.push(`Proof of payment received: ${who} · REF ${b.payment_ref || ""}`);
+          } else if (proofStatus === "REJECTED" && oldProofStatus !== "REJECTED") {
+            changes.push(`Payment proof needs replacement: ${who}`);
+          } else if (String(b.status || "").toLowerCase() === "cancelled" && oldStatus !== "cancelled") {
             changes.push(`Booking cancelled: ${who}${oldDate ? " · " + fmtAppt({ booking_date: oldDate, booking_time: oldTime }) : ""}`);
           } else if (b.booking_date && (oldDate !== (b.booking_date || "") || oldTime !== (b.booking_time || ""))) {
             changes.push(`Booking moved: ${who} · now ${fmtAppt(b)}`);
@@ -2704,6 +2709,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
           h("span", { class: "queue-pill", text: b.booking_time ? "TIME " + b.booking_time : "BOOKING #" + (b.queue_number || "1") }));
 
         const card = h("div", { class: "order-card" }, h("div", { class: "order-top" }, left, h("div", {}, h("div", { class: "order-price", text: money(bookingPrice(b)) }))));
+        const proofStatus = String(b.payment_proof_status || "NONE").toUpperCase();
+        if (proofStatus !== "NONE") {
+          card.appendChild(h("div", { style: "margin-top:8px;padding:9px;border-radius:9px;background:" + (proofStatus === "PENDING" ? "#eff6ff" : proofStatus === "APPROVED" ? "#f0fdf4" : "#fff7ed") + ";color:" + (proofStatus === "PENDING" ? "#1d4ed8" : proofStatus === "APPROVED" ? "#166534" : "#9a3412") + ";font-size:12px;font-weight:800", text: proofStatus === "PENDING" ? "PROOF OF PAYMENT RECEIVED · REVIEW REQUIRED" : proofStatus === "APPROVED" ? "PROOF APPROVED" : "PROOF REJECTED · CUSTOMER CAN REPLACE" }));
+          const proofActions = h("div", { class: "order-actions" });
+          if (b.payment_proof_path) proofActions.appendChild(h("button", { class: "btn-action btn-edit", text: "View Proof of Payment", onclick: () => viewBookingPaymentProof(b.id) }));
+          if (proofStatus === "PENDING" && String(b.payment_status || "").toUpperCase() !== "PAID") {
+            proofActions.appendChild(h("button", { class: "btn-action btn-confirm", text: "Confirm Payment", onclick: () => reviewBookingPaymentProof(b.id, "approve") }));
+            proofActions.appendChild(h("button", { class: "btn-action btn-edit", text: "Reject Proof", onclick: () => reviewBookingPaymentProof(b.id, "reject") }));
+          }
+          card.appendChild(proofActions);
+        }
         if (st !== "COMPLETED" && st !== "CANCELLED" && st !== "NO_SHOW") {
           const actions = h("div", { class: "order-actions" });
           if (st === "PENDING") actions.appendChild(h("button", { class: "btn-action btn-confirm", text: "Confirm Booking", onclick: () => updateBookingStatus(b.id, "confirmed", false) }));
@@ -2776,6 +2792,37 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     } catch (err) {
       ownChanges.delete(bookingId);
       showToast("Could not update booking: " + err.message, "error", 4000);
+    }
+  }
+
+  async function viewBookingPaymentProof(bookingId) {
+    try {
+      const { data, error } = await db.functions.invoke("booking-payment-proof", { body: { action: "view", booking_id: bookingId } });
+      if (error || !data?.url) throw new Error(data?.error || error?.message || "Could not open proof.");
+      window.open(data.url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      showToast(error?.message || "Could not open proof of payment.", "error", 4500);
+    }
+  }
+
+  async function reviewBookingPaymentProof(bookingId, decision) {
+    if (decision === "approve" && !confirm("Confirm that the money has reached the shop's bank account? This will mark the booking PAID.")) return;
+    let note = "";
+    if (decision === "reject") {
+      note = prompt("Why are you rejecting this proof? The customer will be asked to upload a replacement.");
+      if (note === null) return;
+      note = note.trim();
+      if (!note) return showToast("Enter a reason so the customer knows what to correct.", "error");
+    }
+    try {
+      const { data, error } = await db.functions.invoke("booking-payment-proof", { body: {
+        action: decision, booking_id: bookingId, note
+      }});
+      if (error || !data?.success) throw new Error(data?.error || error?.message || "Could not review proof.");
+      await loadOrders();
+      showToast(decision === "approve" ? "Payment confirmed. Booking marked PAID." : "Proof rejected. Customer can upload a replacement.", "success", 4500);
+    } catch (error) {
+      showToast(error?.message || "Could not review proof.", "error", 4500);
     }
   }
 
