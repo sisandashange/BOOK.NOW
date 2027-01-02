@@ -22,7 +22,7 @@ Deno.serve(async (req: Request) => {
   if (origin && !allowedOrigins.has(origin)) return reply({ error: "Origin not allowed." }, 403, origin);
   try {
     const authorization = req.headers.get("Authorization") || "";
-    const token = authorization.replace(/^Bearer\\s+/i, "");
+    const token = authorization.replace(/^Bearer\s+/i, "");
     if (!token || token === authorization) return reply({ error: "Sign in is required." }, 401, origin);
     const url = Deno.env.get("SUPABASE_URL");
     const publishableKey = readKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
       days.add(day);
       if (working) {
         const start = String(row?.start_time || ""), end = String(row?.end_time || "");
-        if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end) || start >= end) return reply({ error: "Each working day needs valid start and finish times." }, 400, origin);
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(end) || start >= end) return reply({ error: "Each working day needs valid start and finish times." }, 400, origin);
       }
     }
     const rows = schedule.map((row: Record<string, unknown>) => ({
