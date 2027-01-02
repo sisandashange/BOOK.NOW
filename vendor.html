@@ -382,6 +382,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         </div>
         <div class="form-field"><label for="store-phone-input">WhatsApp / Contact Number</label><input type="tel" id="store-phone-input" placeholder="e.g. 0821234567"></div>
         <div class="form-field"><label for="store-address-input">Store Physical Location / Address</label><input type="text" id="store-address-input" placeholder="e.g. 12 Fox Street, Maboneng, Johannesburg"></div>
+        <div class="form-field">
+          <label>Map location (required for nearest-shop sorting)</label>
+          <button type="button" class="btn-secondary" id="save-store-location-btn" style="width:100%">Use this device's location</button>
+          <small id="store-location-status" style="display:block;margin-top:6px;color:var(--muted)">Save the shop's exact location while you are at the business.</small>
+        </div>
         <div class="form-field"><label for="store-area-input">Area (suburb or town)</label><input type="text" id="store-area-input" maxlength="60" placeholder="e.g. Soweto"><div style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4">Customers can filter shops by area on the homepage. Use the same spelling as other shops in your area.</div></div>
         <div class="form-field" id="store-capacity-mode-field"><label for="store-capacity-mode">How do you count how busy you are?</label><select id="store-capacity-mode"><option value="BOOKINGS">By number of bookings (e.g. barber chairs)</option><option value="GUESTS">By number of guests (e.g. a shisanyama)</option></select></div>
         <div class="form-field"><label for="store-capacity-input" id="store-capacity-label">Bookings you can accept per hour</label><input type="number" id="store-capacity-input" min="1" max="100" step="1" value="1" inputmode="numeric"><div id="store-capacity-help" style="font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4">Set the maximum number of bookings you can handle in each clock hour.</div></div>
@@ -1521,6 +1526,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     $("store-capacity-mode").addEventListener("change", updateCapacityLabel);
     $("store-category-input").addEventListener("change", updateCapacityLabel);
     $("save-profile-btn").addEventListener("click", saveStoreProfile);
+    $("save-store-location-btn").addEventListener("click", saveStoreLocation);
     $("save-bank-btn").addEventListener("click", saveBankDetails);
     $("bank-select").addEventListener("change", () => {
       const v = $("bank-select").value;
@@ -1740,6 +1746,38 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     $("manual-store-status").value = activeVendor.manual_status || "OPEN";
     $("holiday-start-date").value = activeVendor.holiday_start_date || "";
     $("holiday-end-date").value = activeVendor.holiday_end_date || "";
+  }
+
+  async function saveStoreLocation() {
+    if (!activeVendor) return;
+    if (!navigator.geolocation) return showToast("This device does not support location sharing.", "error", 4000);
+    const button = $("save-store-location-btn");
+    setBtn(button, true, "Getting location…");
+    try {
+      const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, {
+        enableHighAccuracy: true, timeout: 15000, maximumAge: 0
+      }));
+      const latitude = Number(position.coords.latitude);
+      const longitude = Number(position.coords.longitude);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+        throw new Error("The device returned invalid coordinates.");
+      }
+      const { data, error } = await db.from("stores").update({
+        latitude, longitude, updated_at: new Date().toISOString()
+      }).eq("id", activeVendor.id).select("id, latitude, longitude").single();
+      if (error) throw error;
+      activeVendor.latitude = data.latitude;
+      activeVendor.longitude = data.longitude;
+      $("store-location-status").textContent = "Map location saved. Customers can now see how far away your shop is.";
+      showToast("Shop location saved successfully.", "success");
+    } catch (err) {
+      const message = err && typeof err.code === "number"
+        ? (err.code === 1 ? "Location permission was denied. Allow it in browser settings and try again." : err.code === 2 ? "Your location is unavailable. Try again outside or check GPS." : "Location lookup timed out. Try again.")
+        : (err.message || "Could not save shop location.");
+      showToast(message, "error", 5000);
+    } finally {
+      setBtn(button, false, "Use this device's location");
+    }
   }
 
   async function saveStoreProfile() {
