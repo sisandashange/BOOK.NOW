@@ -164,7 +164,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 .staff-details{flex:1;min-width:0}
 .staff-summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}
 .staff-summary::-webkit-details-marker{display:none}
-.staff-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:#eff6ff;color:#1d4ed8;display:grid;place-items:center;font-weight:800}
+.staff-avatar{width:52px;height:52px;flex:0 0 52px;border-radius:12px;background:#eff6ff;color:#1d4ed8;display:grid;place-items:center;font-weight:800;object-fit:cover}.staff-photo-editor{display:flex;align-items:center;gap:12px;margin:0 0 14px}.staff-photo-editor img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:1px solid var(--border)}.staff-photo-editor input{min-width:0;max-width:100%}
 .staff-summary-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
 .staff-summary-copy .order-title,.staff-summary-copy .order-time{overflow-wrap:anywhere}
 .staff-status{font-size:10px;font-weight:800;padding:5px 8px;border-radius:20px;white-space:nowrap}
@@ -348,6 +348,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         <h3 style="margin-top:0">Add a staff member</h3>
         <div class="form-field"><label for="staff-name-input">Full name</label><input id="staff-name-input" maxlength="80" placeholder="e.g. Thabo Mkhize"></div>
         <div class="form-field"><label for="staff-title-input">Job title</label><input id="staff-title-input" maxlength="60" placeholder="e.g. Barber"></div>
+        <div class="form-field"><label for="staff-photo-input">Actual staff member photo (required)</label><input id="staff-photo-input" type="file" accept="image/jpeg,image/png,image/webp" required><small style="display:block;color:var(--muted);margin-top:5px">Use a clear photo of this worker. JPG, PNG or WebP · maximum 5 MB.</small></div>
         <button class="btn-primary" id="staff-add-btn">Add staff member</button>
       </div>
       <div id="staff-list" class="card-list"><div class="empty-box"><strong>No staff members yet</strong> Add workers above to assign services and hours.</div></div>
@@ -814,7 +815,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     setSkeleton("staff-list", 2);
     try {
       const [staffRes, servicesRes] = await Promise.all([
-        db.from("staff_members").select("id, full_name, job_title, is_active, user_id, invited_email, invite_status").eq("store_id", activeVendor.id).order("full_name"),
+        db.from("staff_members").select("id, full_name, job_title, is_active, user_id, invited_email, invite_status, photo_url").eq("store_id", activeVendor.id).order("full_name"),
         db.from("service_items").select("id, title").eq("store_id", activeVendor.id).order("title")
       ]);
       if (staffRes.error) throw staffRes.error;
@@ -833,7 +834,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         const details = h("details", {class:"staff-details"});
         const summary = h("summary", {class:"staff-summary"});
         summary.append(
-          h("span",{class:"staff-avatar",text:String(member.full_name || "S").trim().charAt(0).toUpperCase()}),
+          (member.photo_url ? h("img",{class:"staff-avatar",src:member.photo_url,alt:"Photo of "+member.full_name,loading:"lazy"}) : h("span",{class:"staff-avatar",text:"Photo required"})),
           h("span",{class:"staff-summary-copy"},
             h("span",{class:"order-title",text:member.full_name}),
             h("span",{class:"order-time",text:member.job_title || "Staff member"})),
@@ -842,6 +843,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         );
         details.append(summary);
         const editor = h("div",{class:"staff-editor"});
+        const photoInput=h("input",{type:"file",accept:"image/jpeg,image/png,image/webp","aria-label":"Upload actual photo of "+member.full_name});
+        const photoPreview=member.photo_url?h("img",{src:member.photo_url,alt:"Photo of "+member.full_name}):h("div",{class:"empty-box",style:"padding:12px",text:"Photo required before customers can book this worker."});
+        const photoBtn=h("button",{type:"button",class:"btn-action btn-confirm",text:member.photo_url?"Replace photo":"Upload photo",onclick:()=>uploadStaffPhoto(member.id,photoInput,photoBtn)});
+        editor.append(h("div",{class:"staff-photo-editor"},photoPreview,h("div",{},h("div",{style:"font-size:12px;font-weight:800;margin-bottom:6px",text:"Staff photo · required"}),photoInput,photoBtn)));
         if (member.user_id) {
           editor.append(h("div",{class:"staff-login-note",text:"Login linked · "+(member.invited_email || "Email linked")}));
         } else {
@@ -896,18 +901,61 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       setEmpty("staff-list","Staff management is not available yet. Please refresh after the update is installed.");
     }
   }
+  function validateStaffPhoto(file) {
+    if (!file) throw new Error("Upload an actual photo of this staff member first.");
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type)) throw new Error("Use a JPG, PNG or WebP photo.");
+    if (file.size > 5 * 1024 * 1024) throw new Error("Photo must be 5 MB or smaller.");
+    return file;
+  }
+  async function uploadStaffPhoto(staffId,input,button) {
+    if (!activeVendor || !staffId) return;
+    let file;
+    try { file=validateStaffPhoto(input.files && input.files[0]); }
+    catch(err){showToast(err.message,"error",4000);return;}
+    setBtn(button,true,"Uploading…");
+    try {
+      const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+      const path=activeVendor.id+"/"+staffId+"."+ext;
+      const {error:uploadError}=await db.storage.from("staff-photos").upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
+      if(uploadError) throw uploadError;
+      const {data}=db.storage.from("staff-photos").getPublicUrl(path);
+      const {error:updateError}=await db.from("staff_members").update({photo_url:data.publicUrl}).eq("id",staffId).eq("store_id",activeVendor.id);
+      if(updateError) throw updateError;
+      input.value="";
+      await loadStaff();
+      showToast("Staff photo saved.", "success");
+    } catch(err){showToast("Could not save staff photo: "+err.message,"error",4500);}
+    finally{setBtn(button,false,"Upload photo");}
+  }
   async function addStaff() {
     const name=$("staff-name-input").value.trim(), title=$("staff-title-input").value.trim()||"Staff member";
     if(name.length<2) return alert("Enter the staff member's full name.");
+    let file;
+    try { file=validateStaffPhoto($("staff-photo-input").files && $("staff-photo-input").files[0]); }
+    catch(err){showToast(err.message,"error",4000);return;}
     const btn=$("staff-add-btn"); setBtn(btn,true,"Adding…");
+    let createdId=null, uploadedPath=null;
     try {
       const {data,error}=await db.from("staff_members").insert({store_id:activeVendor.id,full_name:name,job_title:title}).select("id").single();
       if(error) throw error;
-      $("staff-name-input").value=""; $("staff-title-input").value="";
+      createdId=data.id;
+      const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+      uploadedPath=activeVendor.id+"/"+createdId+"."+ext;
+      const {error:uploadError}=await db.storage.from("staff-photos").upload(uploadedPath,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
+      if(uploadError) throw uploadError;
+      const {data:publicData}=db.storage.from("staff-photos").getPublicUrl(uploadedPath);
+      const {error:updateError}=await db.from("staff_members").update({photo_url:publicData.publicUrl}).eq("id",createdId).eq("store_id",activeVendor.id);
+      if(updateError) throw updateError;
+      $("staff-name-input").value=""; $("staff-title-input").value=""; $("staff-photo-input").value="";
       await loadStaff();
-      showToast("Staff member added. Assign services and working hours before customers can book them.", "success", 3600);
-    } catch(err){showToast("Could not add staff member: "+err.message,"error",4000);}
-    finally{setBtn(btn,false,"Add staff member");}
+      showToast("Staff member added with photo. Assign services and working hours next.", "success", 3600);
+    } catch(err){
+      if(createdId) {
+        try { await db.from("staff_members").delete().eq("id",createdId).eq("store_id",activeVendor.id); } catch(cleanupError){console.warn("Staff rollback failed",cleanupError);}
+      }
+      if(uploadedPath) { try { await db.storage.from("staff-photos").remove([uploadedPath]); } catch(cleanupError){console.warn("Photo cleanup failed",cleanupError);} }
+      showToast("Could not add staff member: "+err.message,"error",4000);
+    } finally{setBtn(btn,false,"Add staff member");}
   }
   async function inviteStaffLogin(staffId, emailInput, button) {
     const email = String(emailInput.value || "").trim().toLowerCase();
