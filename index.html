@@ -269,6 +269,7 @@
     let lastRenderedSignature = "";
     const PAGE_SIZE = 100;
     const CUSTOMER_LOCATION_STORAGE_KEY = "booknow_customer_location_v1";
+    const MAX_CUSTOMER_LOCATION_ACCURACY_METERS = 100;
     const REFRESH_INTERVAL_MS = 60000;
     const MIN_REFRESH_GAP_MS = 15000;
     let lastRefreshAttemptAt = 0;
@@ -782,8 +783,15 @@
         if (permission.state !== "granted" || locationRequestInProgress) return;
         locationRequestInProgress = true;
         navigator.geolocation.getCurrentPosition(position => {
+          if (!Number.isFinite(position.coords.accuracy) || position.coords.accuracy > MAX_CUSTOMER_LOCATION_ACCURACY_METERS) {
+            console.warn("Ignoring inaccurate automatic GPS reading:", position.coords.accuracy);
+            locationRequestInProgress = false;
+            const status = $("marketplace-status");
+            if (status) status.textContent = "Your phone's location is not accurate enough yet. Turn on Precise location and tap Update my location.";
+            return;
+          }
           customerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-          try { localStorage.setItem(CUSTOMER_LOCATION_STORAGE_KEY, JSON.stringify({ ...customerLocation, capturedAt: Date.now() })); } catch (storageError) { console.warn("Could not save refreshed customer location:", storageError); }
+          try { localStorage.setItem(CUSTOMER_LOCATION_STORAGE_KEY, JSON.stringify({ ...customerLocation, accuracy: position.coords.accuracy, capturedAt: Date.now() })); } catch (storageError) { console.warn("Could not save refreshed customer location:", storageError); }
           sortBy = "distance";
           const sortSelect = $("sort-select");
           if (sortSelect) { sortSelect.value = "distance"; const option = sortSelect.querySelector('option[value="distance"]'); if (option) { option.disabled = false; option.textContent = "Nearest first"; } }
@@ -806,8 +814,16 @@
       button.disabled = true;
       button.textContent = "Finding you…";
       navigator.geolocation.getCurrentPosition(position => {
+        if (!Number.isFinite(position.coords.accuracy) || position.coords.accuracy > MAX_CUSTOMER_LOCATION_ACCURACY_METERS) {
+          const accuracy = Number.isFinite(position.coords.accuracy) ? Math.round(position.coords.accuracy) : "unknown";
+          $("marketplace-status").textContent = "Your phone's GPS accuracy is about " + accuracy + " m. Turn on Precise location, move somewhere with a clearer sky view, and try again.";
+          button.textContent = "Update my location";
+          button.disabled = false;
+          locationRequestInProgress = false;
+          return;
+        }
         customerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-        try { localStorage.setItem(CUSTOMER_LOCATION_STORAGE_KEY, JSON.stringify({ ...customerLocation, capturedAt: Date.now() })); } catch (storageError) { console.warn("Could not save customer location on this device:", storageError); }
+        try { localStorage.setItem(CUSTOMER_LOCATION_STORAGE_KEY, JSON.stringify({ ...customerLocation, accuracy: position.coords.accuracy, capturedAt: Date.now() })); } catch (storageError) { console.warn("Could not save customer location on this device:", storageError); }
         applyCustomerDistances();
         sortBy = "distance";
         $("sort-select").value = "distance";
@@ -892,7 +908,8 @@
       // do not have to grant location access again after every refresh or app reopen.
       try {
         const savedLocation = JSON.parse(localStorage.getItem(CUSTOMER_LOCATION_STORAGE_KEY) || "null");
-        if (savedLocation && savedLocation.capturedAt && Date.now() - Number(savedLocation.capturedAt) < 30 * 60 * 1000
+        if (savedLocation && Number.isFinite(Number(savedLocation.accuracy)) && Number(savedLocation.accuracy) <= MAX_CUSTOMER_LOCATION_ACCURACY_METERS
+          && savedLocation.capturedAt && Date.now() - Number(savedLocation.capturedAt) < 30 * 60 * 1000
           && Number.isFinite(Number(savedLocation.latitude)) && Number.isFinite(Number(savedLocation.longitude))
           && Math.abs(Number(savedLocation.latitude)) <= 90 && Math.abs(Number(savedLocation.longitude)) <= 180) {
           customerLocation = { latitude: Number(savedLocation.latitude), longitude: Number(savedLocation.longitude) };
