@@ -307,6 +307,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
     <div class="nav-tabs" role="tablist" aria-label="Partner sections">
       <button class="tab-item active" id="tab-orders-btn" role="tab">Bookings</button>
+      <button class="tab-item" id="tab-requests-btn" role="tab">Refunds &amp; Credit</button>
       <button class="tab-item" id="tab-calendar-btn" role="tab">Calendar</button>
       <button class="tab-item" id="tab-services-btn" role="tab">Services</button>
       <button class="tab-item" id="tab-staff-btn" role="tab">Staff</button>
@@ -338,6 +339,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       <div class="section-head" style="margin-top:24px"><h3>Upcoming</h3></div>
       <div id="upcoming-list" class="card-list"><div class="empty-box"><strong>No upcoming appointments</strong> Future bookings will show in this list.</div></div>
       </div>
+    </section>
+
+    <section id="requests-tab" style="display:none">
+      <div class="section-head">
+        <div><h3><i class="ph ph-wallet"></i> Refund &amp; Store Credit Requests</h3><div class="order-time">Customer cancellation choices that need shop action.</div></div>
+        <button class="btn-action btn-confirm" id="requests-refresh-btn">Refresh</button>
+      </div>
+      <div id="requests-summary" class="small-tip">Pending requests will appear here separately from bookings.</div>
+      <div id="requests-list" class="card-list"><div class="empty-box">Loading refund and store-credit requests…</div></div>
     </section>
 
     
@@ -596,7 +606,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
   const SUPABASE_URL = "https://pvplhsiafklaoqrpdhpd.supabase.co";
   const SUPABASE_KEY = "sb_publishable_VKlDPkR9JvJr6E4bcz1HSg_OG5_xy5r";
-  const TABS = ["orders", "calendar", "services", "staff", "profile", "bank", "settlement", "moneystore", "share", "stats", "support"];
+  const TABS = ["orders", "requests", "calendar", "services", "staff", "profile", "bank", "settlement", "moneystore", "share", "stats", "support"];
   const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
   const MAX_FILE = 5 * 1024 * 1024;
 
@@ -1435,6 +1445,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     $("close-qr-scanner-btn").addEventListener("click", closeQrScanner);
 
     $("tab-orders-btn").addEventListener("click", () => showTab("orders"));
+    $("tab-requests-btn").addEventListener("click", async () => { showTab("requests"); await loadOrders(); });
+    $("requests-refresh-btn").addEventListener("click", loadOrders);
     $("booking-search-input").addEventListener("input", event => renderBookingSearch(event.target.value));
     $("tab-calendar-btn").addEventListener("click", async () => { showTab("calendar"); setSkeleton("calendar-day-list", 3); await loadOrders(); renderCalendar(); });
     $("tab-staff-btn").addEventListener("click", async () => { showTab("staff"); await loadStaff(); });
@@ -2441,6 +2453,46 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
     }));
   }
 
+  function renderCancellationRequests(requests, bookings) {
+    const list = $("requests-list");
+    if (!list) return;
+    const bookingById = new Map((bookings || []).map(booking => [booking.id, booking]));
+    const sorted = [...(requests || [])].sort((a, b) => {
+      const pendingA = String(a.status || "").toLowerCase() === "pending" ? 0 : 1;
+      const pendingB = String(b.status || "").toLowerCase() === "pending" ? 0 : 1;
+      return pendingA - pendingB || Date.parse(b.requested_at || 0) - Date.parse(a.requested_at || 0);
+    });
+    const pending = sorted.filter(request => String(request.status || "").toLowerCase() === "pending").length;
+    $("requests-summary").textContent = pending
+      ? pending + " pending request" + (pending === 1 ? "" : "s") + " · " + (sorted.length - pending) + " already processed."
+      : sorted.length ? "No pending requests · " + sorted.length + " processed request" + (sorted.length === 1 ? "" : "s") + " in history."
+        : "No refund or store-credit requests yet.";
+    if (!sorted.length) return setEmpty("requests-list", "No refund or store-credit requests. They will appear here when customers request one.");
+    list.replaceChildren(...sorted.map(request => {
+      const booking = bookingById.get(request.booking_id);
+      const isRefund = String(request.requested_option || "").toLowerCase() === "refund";
+      const pendingRequest = String(request.status || "").toLowerCase() === "pending";
+      const type = isRefund ? "REFUND REQUEST" : "STORE CREDIT REQUEST";
+      const date = request.requested_at ? new Date(request.requested_at).toLocaleString("en-ZA", {timeZone:"Africa/Johannesburg",dateStyle:"medium",timeStyle:"short"}) : "Date unavailable";
+      const card = h("div", {class:"order-card"},
+        h("div", {class:"order-top"},
+          h("div", {},
+            h("div", {class:"order-title",text:type}),
+            h("div", {class:"order-time",text:(booking?.customer_name || "Customer") + (booking?.customer_phone ? " · " + booking.customer_phone : "")}),
+            h("div", {class:"order-time",text:"Requested: " + date}),
+            h("div", {class:"order-time",text:"Booking: " + (request.payment_ref || booking?.payment_ref || "Reference unavailable")}),
+            booking?.booking_date ? h("div", {class:"order-time",text:"Appointment: " + fmtAppt(booking)}) : null,
+            h("div", {class:"order-time",text:"Payment method: " + String(request.payment_method || booking?.payment_method || "Not recorded").replaceAll("_"," ")}),
+            h("div", {class:"order-status " + (pendingRequest ? "status-pending" : "status-completed"),text:String(request.status || "unknown").replaceAll("_"," ").toUpperCase()})),
+          h("div", {}, h("div", {class:"order-price",text:money(request.amount)}))),
+        pendingRequest ? h("div", {class:"order-actions"},
+          h("button", {class:"btn-action btn-confirm",text:isRefund ? "Mark refund as paid" : "Mark store credit as issued",onclick:() => processCancellationRequest(request.id,isRefund ? "refund_paid" : "credit_issued")})) :
+          (request.processed_note ? h("div", {class:"order-time",style:"margin-top:8px",text:"Shop note: " + request.processed_note}) : null)
+      );
+      return card;
+    }));
+  }
+
   async function processCancellationRequest(requestId, action) {
     const label = action === "refund_paid" ? "refund sent" : "store credit issued";
     const note = prompt("Optional: add a refund reference or store-credit details for your records.", "");
@@ -2491,12 +2543,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
 
       const { data: cancellationRequests, error: cancellationError } = await db
         .from("booking_cancellation_requests")
-        .select("id,booking_id,requested_option,amount,status,requested_at")
+        .select("id,booking_id,payment_ref,requested_option,amount,payment_method,status,requested_at,processed_at,processed_note")
         .eq("store_id", requestStoreId)
         .order("requested_at", { ascending: false });
       if (cancellationError) throw cancellationError;
       if (!activeVendor || activeVendor.id !== requestStoreId) return false;
-      const cancellationByBooking = new Map((cancellationRequests || []).map(request => [request.booking_id, request]));
+      renderCancellationRequests(cancellationRequests || [], all);
 
       const foodByBooking = new Map();
       for (let offset = 0; offset < all.length; offset += 500) {
@@ -2566,9 +2618,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         }
       });
 
-      // Keep outstanding refund/credit requests visible even when the cancelled
-      // appointment was on an earlier day.
-      const todays = all.filter(b => apptDay(b) === today || cancellationByBooking.has(b.id)).sort(byTime);
+      // Refund and store-credit requests are rendered in their own tab, never in bookings.
+      const todays = all.filter(b => apptDay(b) === today).sort(byTime);
       const upcoming = all.filter(b => apptDay(b) > today && String(b.status || "").toLowerCase() !== "cancelled")
         .sort((x, y) => apptDay(x).localeCompare(apptDay(y)) || byTime(x, y));
 
@@ -2609,24 +2660,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
           h("span", { class: "queue-pill", text: b.booking_time ? "TIME " + b.booking_time : "BOOKING #" + (b.queue_number || "1") }));
 
         const card = h("div", { class: "order-card" }, h("div", { class: "order-top" }, left, h("div", {}, h("div", { class: "order-price", text: money(bookingPrice(b)) }))));
-        const cancellation = cancellationByBooking.get(b.id);
-        if (cancellation) {
-          const isRefund = cancellation.requested_option === "refund";
-          const requestBox = h("div", { style: "margin-top:10px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc" },
-            h("div", { style: "font-weight:800;font-size:12px;margin-bottom:5px", text: isRefund ? "CUSTOMER REQUESTED A REFUND" : "CUSTOMER REQUESTED STORE CREDIT" }),
-            h("div", { style: "font-size:12px;line-height:1.5", text: "Amount: " + money(cancellation.amount) }),
-            h("div", { style: "font-size:12px;line-height:1.5", text: cancellation.status === "pending" ? (isRefund ? "Pending — return payment within 3–5 working days." : "Pending — issue store credit to the customer.") : (isRefund ? "Refund marked as paid." : "Store credit marked as issued.") }));
-          if (cancellation.status === "pending") {
-            requestBox.appendChild(h("button", {
-              class: "btn-action btn-confirm",
-              style: "margin-top:8px",
-              text: isRefund ? "Mark refund as paid" : "Mark store credit as issued",
-              onclick: () => processCancellationRequest(cancellation.id, isRefund ? "refund_paid" : "credit_issued")
-            }));
-          }
-          card.appendChild(requestBox);
-        }
-
         if (st !== "COMPLETED" && st !== "CANCELLED" && st !== "NO_SHOW") {
           const actions = h("div", { class: "order-actions" });
           if (st === "PENDING") actions.appendChild(h("button", { class: "btn-action btn-confirm", text: "Confirm Booking", onclick: () => updateBookingStatus(b.id, "confirmed", false) }));
