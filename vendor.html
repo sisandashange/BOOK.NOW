@@ -217,7 +217,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
         <input type="password" id="auth-password" autocomplete="current-password" placeholder="Password (8+ characters to register)">
         <button class="password-visibility-btn" type="button" data-password-target="auth-password" aria-controls="auth-password" aria-pressed="false">Show</button>
       </div>
+      <button type="button" id="auth-forgot-btn" style="display:block;margin:8px 0 0 auto;padding:4px 0;border:0;background:none;color:var(--accent);font:600 12px inherit;cursor:pointer;">Forgot password?</button>
     </div>
+    <p id="auth-reset-message" role="status" aria-live="polite" style="display:none;margin:0 0 12px;font-size:12px;line-height:1.5;color:var(--muted);"></p>
     <button class="btn-primary" id="auth-submit-btn">Sign In</button>
     <div id="invite-password-box" style="display:none;margin-top:16px">
       <div class="form-field">
@@ -1566,9 +1568,41 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{ou
       $("auth-submit-btn").textContent = isSignUpMode ? "Register Account" : "Sign In";
       $("toggle-auth-btn").textContent = isSignUpMode ? "Already registered? Sign In" : "Need an account? Register as Partner";
       $("auth-password").autocomplete = isSignUpMode ? "new-password" : "current-password";
+      $("auth-forgot-btn").style.display = isSignUpMode ? "none" : "block";
+      $("auth-reset-message").style.display = "none";
     };
     $("toggle-auth-btn").addEventListener("click", toggleAuth);
     $("toggle-auth-btn").addEventListener("keydown", e => { if (e.key === "Enter") toggleAuth(); });
+    $("auth-forgot-btn").addEventListener("click", async () => {
+      const email = $("auth-email").value.trim().toLowerCase();
+      const message = $("auth-reset-message");
+      if (!email) {
+        message.textContent = "Enter the email address linked to your partner or staff login first.";
+        message.style.display = "block";
+        message.style.color = "var(--danger, #b91c1c)";
+        $("auth-email").focus();
+        return;
+      }
+      const button = $("auth-forgot-btn");
+      button.disabled = true;
+      button.textContent = "Sending reset link…";
+      message.style.display = "block";
+      message.style.color = "var(--muted)";
+      try {
+        const { error } = await db.auth.resetPasswordForEmail(email, {
+          redirectTo: "https://getbooknow.co.za/account.html"
+        });
+        if (error) throw error;
+        message.textContent = "If that email belongs to a BOOK.NOW account, a password reset link has been sent. Check your inbox and spam folder.";
+        message.style.color = "var(--success, #15803d)";
+      } catch (error) {
+        message.textContent = error.message || "We couldn't send the reset email. Please try again.";
+        message.style.color = "var(--danger, #b91c1c)";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Forgot password?";
+      }
+    });
     $("auth-password").addEventListener("keydown", e => { if (e.key === "Enter") $("auth-submit-btn").click(); });
 
     $("auth-submit-btn").addEventListener("click", async () => {
