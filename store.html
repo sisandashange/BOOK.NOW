@@ -1565,6 +1565,13 @@
               <div style="font-weight:800;color:var(--primary);margin-bottom:8px;"><i class="ph ph-bank"></i> Pay by EFT</div>
               <div style="margin-bottom:3px;"><strong>Bank:</strong> ${esc(bankName)}</div><div style="margin-bottom:3px;"><strong>Account name:</strong> ${esc(accHolder)}</div><div style="margin-bottom:3px;display:flex;justify-content:space-between;gap:8px;align-items:center;"><span><strong>Account number:</strong> ${esc(accNumber)}</span><button type="button" class="btn-share" data-copy-value="${esc(accNumber)}" style="margin:0;padding:5px 9px;">Copy</button></div><div style="margin-bottom:10px;"><strong>Branch code:</strong> ${esc(branchCode)}</div>
               <div style="background:#fff;padding:10px;border-radius:8px;border:1px solid #cbd5e1;text-align:center;"><span style="font-size:10px;color:var(--muted);display:block;text-transform:uppercase;font-weight:700;margin-bottom:2px;">Payment reference</span><span style="font-size:20px;font-weight:800;color:var(--accent);font-family:monospace;letter-spacing:0.5px;">${esc(paymentRef)}</span><button type="button" class="btn-share" data-copy-value="${esc(paymentRef)}" style="margin-top:7px;">Copy payment reference</button></div><div id="eft-payment-countdown" style="margin-top:10px;padding:10px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:12px;font-weight:800;text-align:center;">Complete EFT within 30:00 to keep this reservation.</div>
+              <div style="margin-top:12px;padding:12px;border:1px solid #bfdbfe;background:#f8fbff;border-radius:10px;text-align:left;">
+                <div style="font-size:13px;font-weight:800;margin-bottom:5px;color:#1e3a8a;">Already paid? Upload proof of payment</div>
+                <p style="font-size:11px;color:#475569;margin:0 0 8px;">Upload your bank confirmation (JPG, PNG, WebP or PDF, max 5 MB). The shop must verify it before your booking is marked paid.</p>
+                <input id="booking-proof-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" style="width:100%;font-size:12px;margin-bottom:8px;">
+                <button id="booking-proof-upload-btn" type="button" class="btn-share" style="width:100%;margin:0;">Upload proof of payment</button>
+                <div id="booking-proof-upload-status" role="status" aria-live="polite" style="font-size:11px;color:#475569;margin-top:7px;"></div>
+              </div>
             </div>` : `<div class="info-box"><p style="margin:0;">Pay cash at the shop. Show this screen and your reference <strong>${esc(paymentRef)}</strong>.</p></div>`}
             <div id="booking-receipt-qr" style="background:#fff;border:1px dashed var(--border);padding:12px;border-radius:14px;margin-bottom:14px;display:inline-block;">
               ${window.BNQR && bookingId ? `<div role="img" aria-label="Booking QR code" style="width:130px;height:130px;margin:0 auto;">${BNQR.svg(bookingId, { margin: 1 })}</div>` : `<div style="font-size:12px;color:var(--muted);padding:8px;">Show reference <strong>${esc(paymentRef)}</strong> at the shop.</div>`}
@@ -1582,6 +1589,38 @@
           </div>`;
         $("booking-modal").querySelector(".modal-sheet").style.display = "none";
         confirmation.style.display = "block";
+        const proofButton = $("booking-proof-upload-btn");
+        if (proofButton) proofButton.addEventListener("click", async () => {
+          const input = $("booking-proof-file");
+          const status = $("booking-proof-upload-status");
+          const file = input?.files?.[0];
+          if (!file) { status.textContent = "Choose your bank proof first."; return; }
+          if (!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type) || file.size > 5242880) {
+            status.textContent = "Use a JPG, PNG, WebP or PDF file no larger than 5 MB."; return;
+          }
+          proofButton.disabled = true; proofButton.textContent = "Uploading...";
+          status.textContent = "Preparing secure upload...";
+          try {
+            const { data: init, error: initError } = await db.functions.invoke("booking-payment-proof", { body: {
+              action: "init-upload", payment_ref: paymentRef, phone, mime_type: file.type, size: file.size
+            }});
+            if (initError || !init?.path || !init?.token) throw new Error(init?.error || initError?.message || "Could not prepare upload.");
+            status.textContent = "Uploading your proof...";
+            const { error: uploadError } = await db.storage.from("booking-payment-proofs").uploadToSignedUrl(init.path, init.token, file, { contentType: file.type, upsert: false });
+            if (uploadError) throw uploadError;
+            const { data: finish, error: finishError } = await db.functions.invoke("booking-payment-proof", { body: {
+              action: "finish-upload", payment_ref: paymentRef, phone, path: init.path
+            }});
+            if (finishError || !finish?.success) throw new Error(finish?.error || finishError?.message || "Could not attach proof to booking.");
+            status.textContent = "Proof received. The shop can now review it. Your booking is not marked paid until the shop confirms the payment.";
+            proofButton.textContent = "Proof uploaded";
+            input.value = "";
+          } catch (error) {
+            console.error("Booking proof upload failed:", error);
+            status.textContent = error?.message || "Upload failed. Please try again.";
+            proofButton.disabled = false; proofButton.textContent = "Try uploading again";
+          }
+        });
         $("done-btn").addEventListener("click", () => location.reload());
         confirmation.querySelectorAll("[data-copy-value]").forEach(copyButton => copyButton.addEventListener("click", async () => { try { await navigator.clipboard.writeText(copyButton.dataset.copyValue || ""); copyButton.textContent = "Copied"; } catch (_) { copyButton.textContent = "Copy unavailable"; } }));
         if (payMethod === "EFT" && paymentExpiresAt) { const timer = $("eft-payment-countdown"); let countdownId = null; const tick = () => { const left = Math.max(0, Math.floor((paymentExpiresAt.getTime() - Date.now()) / 1000)); if (!timer) return; if (!left) { timer.textContent = "PAYMENT WINDOW EXPIRED — contact the shop before paying."; timer.style.background = "#fef2f2"; timer.style.borderColor = "#fecaca"; timer.style.color = "#991b1b"; if (countdownId) clearInterval(countdownId); return; } timer.textContent = "Complete EFT within " + String(Math.floor(left / 60)).padStart(2,"0") + ":" + String(left % 60).padStart(2,"0") + " to keep this reservation."; }; tick(); countdownId = setInterval(tick, 1000); }
