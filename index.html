@@ -800,7 +800,7 @@
           let safetyPages = 0;
           while (hasMoreStores && safetyPages < 100) {
             const before = allStores.length;
-            await loadMarketplace(true, true);
+            await loadMarketplace(false, true);
             safetyPages += 1;
             if (allStores.length <= before) break;
           }
