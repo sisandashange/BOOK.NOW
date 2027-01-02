@@ -58,6 +58,124 @@ $;
 revoke all on function public.get_bookable_staff(uuid,uuid) from public;
 grant execute on function public.get_bookable_staff(uuid,uuid) to anon, authenticated;
 
+-- Staff slot counts must use the same photo-ready roster as the picker and
+-- booking assignment, otherwise the UI can offer a slot that cannot be booked.
+create or replace function public.get_staff_slot_availability(
+  p_store_id uuid,
+  p_service_id uuid,
+  p_date date,
+  p_duration integer,
+  p_staff_id uuid default null
+)
+returns table(slot_time text, available_count integer)
+language sql
+stable security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+  with shop as (
+    select
+      extract(hour from coalesce(opening_time::text, '08:00')::time)::integer * 60
+        + extract(minute from coalesce(opening_time::text, '08:00')::time)::integer as open_min,
+      case
+        when coalesce(closing_time::text, '17:00')::time
+             <= coalesce(opening_time::text, '08:00')::time
+          then extract(hour from coalesce(closing_time::text, '17:00')::time)::integer * 60
+            + extract(minute from coalesce(closing_time::text, '17:00')::time)::integer + 1440
+        else extract(hour from coalesce(closing_time::text, '17:00')::time)::integer * 60
+          + extract(minute from coalesce(closing_time::text, '17:00')::time)::integer
+      end as close_min
+    from public.stores
+    where id = p_store_id
+      and lower(coalesce(status, '')) = 'active'
+      and coalesce(is_hidden, false) = false
+      and subscription_expires_at is not null
+      and subscription_expires_at > now()
+      and upper(coalesce(manual_status, 'OPEN')) <> 'CLOSED'
+      and not (
+        (holiday_start_date is not null and holiday_end_date is not null
+          and p_date between holiday_start_date and holiday_end_date)
+        or (holiday_start_date is not null and holiday_end_date is null
+          and p_date >= holiday_start_date)
+        or (holiday_start_date is null and holiday_end_date is not null
+          and p_date = holiday_end_date)
+      )
+  ),
+  slots as (
+    select
+      gs.minute_of_day,
+      (gs.minute_of_day % 1440) as local_minute,
+      to_char(
+        make_time(
+          ((gs.minute_of_day % 1440) / 60)::integer,
+          ((gs.minute_of_day % 1440) % 60)::integer,
+          0
+        ),
+        'HH24:MI'
+      ) as slot_label,
+      public.compute_appointment_at(
+        p_store_id,
+        p_date,
+        make_time(
+          ((gs.minute_of_day % 1440) / 60)::integer,
+          ((gs.minute_of_day % 1440) % 60)::integer,
+          0
+        )
+      ) as starts_at
+    from shop
+    cross join lateral generate_series(
+      shop.open_min,
+      shop.close_min - greatest(coalesce(p_duration, 30), 30),
+      30
+    ) as gs(minute_of_day)
+    where p_date is not null
+      and p_duration between 30 and 480
+      and p_date >= (now() at time zone 'Africa/Johannesburg')::date
+      and p_date <= (now() at time zone 'Africa/Johannesburg')::date + 60
+  )
+  select
+    slots.slot_label,
+    count(sm.id)::integer as available_count
+  from slots
+  join public.staff_members sm
+    on sm.store_id = p_store_id
+   and sm.is_active = true
+   and nullif(btrim(sm.photo_url), '') is not null
+   and (p_staff_id is null or sm.id = p_staff_id)
+  join public.staff_services ss
+    on ss.staff_id = sm.id
+   and ss.service_id = p_service_id
+  join public.service_items si
+    on si.id = ss.service_id
+   and si.store_id = p_store_id
+  join public.staff_working_hours wh
+    on wh.staff_id = sm.id
+   and wh.day_of_week = extract(
+     dow from (slots.starts_at at time zone 'Africa/Johannesburg')
+   )::smallint
+   and wh.is_working = true
+   and slots.local_minute >= extract(hour from wh.start_time)::integer * 60
+       + extract(minute from wh.start_time)::integer
+   and slots.local_minute + greatest(coalesce(p_duration, 30), 30)
+       <= extract(hour from wh.end_time)::integer * 60
+       + extract(minute from wh.end_time)::integer
+  where not exists (
+    select 1
+    from public.bookings b
+    where b.staff_id = sm.id
+      and coalesce(b.status, '') <> 'cancelled'
+      and coalesce(
+        b.appointment_at,
+        public.compute_appointment_at(b.store_id, b.booking_date, b.booking_time::time)
+      ) < slots.starts_at + make_interval(mins => greatest(coalesce(p_duration, 30), 30))
+      and slots.starts_at < coalesce(
+        b.appointment_at,
+        public.compute_appointment_at(b.store_id, b.booking_date, b.booking_time::time)
+      ) + make_interval(mins => greatest(coalesce(b.duration_minutes, 30), 30))
+  )
+  group by slots.minute_of_day, slots.slot_label
+  order by slots.minute_of_day;
+$function$;
+
 -- Apply the same photo requirement inside the server-side assignment routine.
 -- This protects both SPECIFIC and ANY assignment and allows NONE only when
 -- there are no active, photo-ready workers for the requested service.
